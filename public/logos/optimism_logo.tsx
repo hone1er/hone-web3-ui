@@ -1,4 +1,6 @@
-export default function OptimismLogo() {
+import type { SVGProps } from 'react';
+
+export default function OptimismLogo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       width="500"
@@ -6,6 +8,7 @@ export default function OptimismLogo() {
       viewBox="0 0 500 500"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
+      {...props}
     >
       <circle cx="250" cy="250" r="250" fill="#FF0420" />
       <path

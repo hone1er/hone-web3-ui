@@ -1,3 +1,4 @@
+"use client";
 "use strict";
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -28,15 +29,16 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // src/index.ts
-var src_exports = {};
-__export(src_exports, {
+var index_exports = {};
+__export(index_exports, {
   TipDrawer: () => TipDrawer
 });
-module.exports = __toCommonJS(src_exports);
+module.exports = __toCommonJS(index_exports);
 
 // src/components/Tip.tsx
-var import_react = require("react");
+var React5 = __toESM(require("react"));
 var import_wagmi = require("wagmi");
+var import_viem2 = require("viem");
 
 // src/components/ui/drawer.tsx
 var React = __toESM(require("react"));
@@ -137,9 +139,6 @@ var DrawerDescription = React.forwardRef(({ className, ...props }, ref) => /* @_
 ));
 DrawerDescription.displayName = import_vaul.Drawer.Description.displayName;
 
-// src/components/Tip.tsx
-var import_viem = require("viem");
-
 // src/components/ui/input.tsx
 var React2 = __toESM(require("react"));
 var import_jsx_runtime2 = require("react/jsx-runtime");
@@ -163,7 +162,7 @@ Input.displayName = "Input";
 
 // public/logos/polygon_logo.tsx
 var import_jsx_runtime3 = require("react/jsx-runtime");
-function PolygonLogo() {
+function PolygonLogo(props) {
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
     "svg",
     {
@@ -172,6 +171,7 @@ function PolygonLogo() {
       viewBox: "0 0 360 360",
       fill: "none",
       xmlns: "http://www.w3.org/2000/svg",
+      ...props,
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("rect", { width: "360", height: "360", rx: "180", fill: "#6C00F6" }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
@@ -188,7 +188,7 @@ function PolygonLogo() {
 
 // public/logos/optimism_logo.tsx
 var import_jsx_runtime4 = require("react/jsx-runtime");
-function OptimismLogo() {
+function OptimismLogo(props) {
   return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
     "svg",
     {
@@ -197,6 +197,7 @@ function OptimismLogo() {
       viewBox: "0 0 500 500",
       fill: "none",
       xmlns: "http://www.w3.org/2000/svg",
+      ...props,
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("circle", { cx: "250", cy: "250", r: "250", fill: "#FF0420" }),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
@@ -220,7 +221,7 @@ function OptimismLogo() {
 
 // public/logos/base_logo.tsx
 var import_jsx_runtime5 = require("react/jsx-runtime");
-function BaseLogo() {
+function BaseLogo(props) {
   return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
     "svg",
     {
@@ -229,6 +230,7 @@ function BaseLogo() {
       viewBox: "0 0 146 146",
       fill: "none",
       xmlns: "http://www.w3.org/2000/svg",
+      ...props,
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("circle", { cx: "73", cy: "73", r: "73", fill: "#0052FF" }),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
@@ -245,8 +247,8 @@ function BaseLogo() {
 
 // public/logos/ethereum_logo.tsx
 var import_jsx_runtime6 = require("react/jsx-runtime");
-function EthereumLogo() {
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+function EthereumLogo(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
     "svg",
     {
       width: "500",
@@ -254,71 +256,60 @@ function EthereumLogo() {
       viewBox: "-120 -30 500 500",
       version: "1.1",
       xmlns: "http://www.w3.org/2000/svg",
-      children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("title", { children: "Ethereum" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("desc", { children: "Created with Sketch." }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("defs", {}),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-          "g",
-          {
-            id: "Page-1",
-            stroke: "none",
-            "stroke-width": "1",
-            fill: "none",
-            "fill-rule": "evenodd",
-            children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("g", { id: "ethereum", "fill-rule": "nonzero", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-                "polygon",
-                {
-                  id: "Shape",
-                  fill: "#343434",
-                  points: "127.56 0 125.09 9.14 125.09 279.64 127.56 281.87 255.12 210.98"
-                }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-                "polygon",
-                {
-                  id: "Shape",
-                  fill: "#8C8C8C",
-                  points: "127.56 0 0 210.98 127.56 281.87 127.56 150.86"
-                }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-                "polygon",
-                {
-                  id: "Shape",
-                  fill: "#3C3C3B",
-                  points: "127.56 302.71 126.14 304.32 126.14 414.35 127.56 417 255.19 237.89"
-                }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-                "polygon",
-                {
-                  id: "Shape",
-                  fill: "#8C8C8C",
-                  points: "127.56 417 127.56 302.71 0 237.89"
-                }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-                "polygon",
-                {
-                  id: "Shape",
-                  fill: "#141414",
-                  points: "127.56 281.87 255.12 210.98 127.56 150.86"
-                }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-                "polygon",
-                {
-                  id: "Shape",
-                  fill: "#393939",
-                  points: "0 210.98 127.56 281.87 127.56 150.86"
-                }
-              )
-            ] })
-          }
-        )
-      ]
+      ...props,
+      children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        "g",
+        {
+          stroke: "none",
+          strokeWidth: "1",
+          fill: "none",
+          fillRule: "evenodd",
+          children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("g", { fillRule: "nonzero", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "polygon",
+              {
+                fill: "#343434",
+                points: "127.56 0 125.09 9.14 125.09 279.64 127.56 281.87 255.12 210.98"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "polygon",
+              {
+                fill: "#8C8C8C",
+                points: "127.56 0 0 210.98 127.56 281.87 127.56 150.86"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "polygon",
+              {
+                fill: "#3C3C3B",
+                points: "127.56 302.71 126.14 304.32 126.14 414.35 127.56 417 255.19 237.89"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "polygon",
+              {
+                fill: "#8C8C8C",
+                points: "127.56 417 127.56 302.71 0 237.89"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "polygon",
+              {
+                fill: "#141414",
+                points: "127.56 281.87 255.12 210.98 127.56 150.86"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "polygon",
+              {
+                fill: "#393939",
+                points: "0 210.98 127.56 281.87 127.56 150.86"
+              }
+            )
+          ] })
+        }
+      )
     }
   );
 }
@@ -480,208 +471,287 @@ var Button = React4.forwardRef(
 );
 Button.displayName = "Button";
 
+// src/currencies.ts
+var import_viem = require("viem");
+var builtInTokens = {
+  USDC: {
+    name: "USD Coin",
+    symbol: "USDC",
+    decimals: 6,
+    addresses: {
+      1: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      10: "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+      137: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+      8453: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      42161: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+    }
+  },
+  USDT: {
+    name: "Tether USD",
+    symbol: "USDT",
+    decimals: 6,
+    addresses: { 1: "0xdAC17F958D2ee523a2206206994597C13D831ec7" }
+  },
+  DAI: {
+    name: "Dai Stablecoin",
+    symbol: "DAI",
+    decimals: 18,
+    addresses: {
+      1: "0x6B175474E89094C44Da98b954EedeAC495271d0F",
+      10: "0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1",
+      137: "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+      8453: "0x50c5725949A6F0c72E6C4a641F24049A917DB0Cb",
+      42161: "0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1"
+    }
+  },
+  WETH: {
+    name: "Wrapped Ether",
+    symbol: "WETH",
+    decimals: 18,
+    addresses: { 137: "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619" }
+  },
+  POL: {
+    name: "Polygon",
+    symbol: "POL",
+    decimals: 18,
+    addresses: { 1: "0x455e53CBB86018Ac2B8092FdCd39d8444aFFC3F6" }
+  }
+};
+var defaultCurrencies = [
+  "native",
+  "USDC",
+  "USDT",
+  "DAI",
+  "WETH",
+  "POL"
+];
+function getChainCurrencies(chain, currencies) {
+  return currencies.flatMap((currency, index) => {
+    const getId = (symbol2) => `${index}:${symbol2}`;
+    if (currency === "native") {
+      const { name: name2, symbol: symbol2, decimals: decimals2 } = chain.nativeCurrency;
+      return [{ id: getId(symbol2), name: name2, symbol: symbol2, decimals: decimals2 }];
+    }
+    const { name, symbol, decimals, addresses } = typeof currency === "string" ? builtInTokens[currency] : currency;
+    const address = addresses[chain.id];
+    return address ? [{ id: getId(symbol), name, symbol, decimals, address }] : [];
+  });
+}
+function parseAmount(amount, decimals) {
+  const match = /^(\d*)\.?(\d*)$/.exec(amount.trim());
+  if (!match || match[2].length > decimals) return void 0;
+  const value = (0, import_viem.parseUnits)(`${match[1] || "0"}.${match[2] || "0"}`, decimals);
+  return value > 0n ? value : void 0;
+}
+
 // src/components/Tip.tsx
 var import_jsx_runtime9 = require("react/jsx-runtime");
-var currencyMap = {
-  1: [
-    {
-      name: "Wrapped Ethereum",
-      symbol: "WETH",
-      address: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"
-    },
-    {
-      name: "Dai Stablecoin",
-      symbol: "DAI",
-      address: "0x6B175474E89094C44Da98b954EedeAC495271d0F"
-    },
-    {
-      name: "USD Coin",
-      symbol: "USDC",
-      address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
-    },
-    {
-      name: "Tether USD",
-      symbol: "USDT",
-      address: "0xdAC17F958D2ee523a2206206994597C13D831ec7"
-    },
-    {
-      name: "Polygon",
-      symbol: "MATIC",
-      address: "0x7D1AfA7B718fb893dB30A3aBc0Cfc608AaCfeBB0"
-    }
-  ],
-  137: [
-    {
-      name: "Wrapped Ethereum",
-      symbol: "WETH",
-      address: "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619"
-    },
-    {
-      name: "Dai Stablecoin",
-      symbol: "DAI",
-      address: "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063"
-    },
-    {
-      name: "USD Coin",
-      symbol: "USDC",
-      address: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"
-    },
-    {
-      name: "Wrapped Matic",
-      symbol: "WMATIC",
-      address: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270"
-    }
-  ]
+var transferAbi = (0, import_viem2.parseAbi)(["function transfer(address to, uint256 amount)"]);
+var chainLogos = {
+  1: EthereumLogo,
+  10: OptimismLogo,
+  137: PolygonLogo,
+  8453: BaseLogo
 };
-function TipDrawer({ className }) {
-  const [amount, setAmount] = (0, import_react.useState)("");
-  const chainId = (0, import_wagmi.useChainId)();
-  const { sendTransaction } = (0, import_wagmi.useSendTransaction)();
+var chainShadows = {
+  1: "shadow-gray-600",
+  10: "shadow-red-600",
+  137: "shadow-violet-600",
+  8453: "shadow-blue-600"
+};
+function getErrorMessage(error) {
+  const { shortMessage, message } = error;
+  return shortMessage || message || "Something went wrong. Please try again.";
+}
+function TipDrawer({
+  tipJarAddress,
+  title = "Send a tip!",
+  description = "Show your appreciation with a tip.",
+  chains: chainIds,
+  currencies: offeredCurrencies = defaultCurrencies,
+  trigger,
+  className
+}) {
+  const amountId = React5.useId();
+  const [amount, setAmount] = React5.useState("");
+  const [currencyId, setCurrencyId] = React5.useState("");
+  const [isSending, setIsSending] = React5.useState(false);
+  const [error, setError] = React5.useState("");
+  const [tip, setTip] = React5.useState();
+  const { address: account, chainId: walletChainId } = (0, import_wagmi.useAccount)();
+  const currentChainId = (0, import_wagmi.useChainId)();
+  const configChains = (0, import_wagmi.useChains)();
+  const { switchChainAsync } = (0, import_wagmi.useSwitchChain)();
+  const { sendTransactionAsync } = (0, import_wagmi.useSendTransaction)();
   const { writeContractAsync } = (0, import_wagmi.useWriteContract)();
-  const { chains, switchChain } = (0, import_wagmi.useSwitchChain)();
-  const [selectedCurrencyAddress, setSelectedCurrencyAddress] = (0, import_react.useState)("");
-  const chainLogoMap = {
-    137: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(PolygonLogo, {}),
-    10: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(OptimismLogo, {}),
-    8453: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(BaseLogo, {}),
-    1: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(EthereumLogo, {})
-  };
-  const chainColorMap = {
-    137: "violet-600",
-    10: "red-600",
-    8453: "blue-600",
-    1: "gray-600"
-  };
-  const handleTransferERC20 = async (address) => {
+  const receipt = (0, import_wagmi.useWaitForTransactionReceipt)({
+    hash: tip?.hash,
+    chainId: tip?.chainId,
+    // A reverted transaction is an error here, and retrying won't change that.
+    // Failed RPC requests are already retried by viem.
+    query: { retry: false }
+  });
+  const chains = chainIds ? chainIds.flatMap((id) => configChains.find((c) => c.id === id) ?? []) : configChains;
+  const chain = chains.find(({ id }) => id === currentChainId) ?? chains[0];
+  const currencies = chain ? getChainCurrencies(chain, offeredCurrencies) : [];
+  const currency = currencies.length === 1 ? currencies[0] : currencies.find(({ id }) => id === currencyId);
+  const value = currency && parseAmount(amount, currency.decimals);
+  const isRecipientValid = (0, import_viem2.isAddress)(tipJarAddress) && tipJarAddress !== import_viem2.zeroAddress;
+  const explorerUrl = configChains.find(({ id }) => id === tip?.chainId)?.blockExplorers?.default.url;
+  let hint = "";
+  if (!isRecipientValid) {
+    hint = "Tips are unavailable: the recipient address is not valid.";
+  } else if (!currencies.length) {
+    hint = chain ? `There are no currencies to tip with on ${chain.name}.` : "Tips are unavailable: no supported chain is configured.";
+  } else if (!account) {
+    hint = "Connect your wallet to send a tip.";
+  } else if (amount && currency && !value) {
+    hint = `Enter an amount above 0 with at most ${currency.decimals} decimal places.`;
+  }
+  const handleSwitchChain = async (id) => {
+    setError("");
     try {
-      await writeContractAsync(
-        {
-          address,
-          abi: import_viem.erc20Abi,
-          functionName: "transfer",
-          args: [
-            process.env.NEXT_PUBLIC_TIP_ADDRESS,
-            (0, import_viem.parseEther)(amount)
-          ]
-        },
-        {
-          onError: (error) => {
-            alert(error.message);
-          },
-          onSuccess: (hash) => {
-            alert(
-              `Thanks for the tip! \u{1F680} 
-          Transaction hash: ` + hash + `Check it out on Etherscan: https://etherscan.io/tx/` + hash
-            );
-          }
-        }
-      );
-    } catch (error) {
-      console.error(error);
+      await switchChainAsync({ chainId: id });
+    } catch (error2) {
+      setError(getErrorMessage(error2));
     }
   };
   const handleSend = async () => {
+    if (!isRecipientValid || !chain || !currency || !value) return;
+    const chainId = chain.id;
+    setError("");
+    setTip(void 0);
+    setIsSending(true);
     try {
-      sendTransaction({
-        to: process.env.NEXT_PUBLIC_TIP_ADDRESS,
-        value: (0, import_viem.parseEther)(amount)
-      });
-    } catch (error) {
-      console.error(error);
+      if (walletChainId !== chainId) await switchChainAsync({ chainId });
+      const hash = currency.address ? await writeContractAsync({
+        chainId,
+        address: currency.address,
+        abi: transferAbi,
+        functionName: "transfer",
+        args: [tipJarAddress, value]
+      }) : await sendTransactionAsync({ chainId, to: tipJarAddress, value });
+      setTip({ hash, chainId });
+      setAmount("");
+    } catch (error2) {
+      setError(getErrorMessage(error2));
+    } finally {
+      setIsSending(false);
     }
   };
   return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(Drawer, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(DrawerTrigger, { asChild: true, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(DrawerTrigger, { asChild: true, children: trigger ?? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
       Button,
       {
+        type: "button",
         size: "sm",
         variant: "outline",
-        className: `flex items-center gap-2 ${className}`,
+        className: cn("flex items-center gap-2", className),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(PointerIcon, { className: "h-5 w-5" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(PointerIcon, { className: "h-5 w-5", "aria-hidden": true }),
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: "Send Tip" })
         ]
       }
     ) }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(DrawerContent, { children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "mx-auto w-full max-w-sm", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(DrawerContent, { className: "max-h-[90dvh]", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "mx-auto w-full max-w-sm overflow-y-auto", children: [
       /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(DrawerHeader, { className: "space-y-4", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(DrawerTitle, { children: "Send a tip!" }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(DrawerDescription, { children: [
-          "Did this tool help you? Send a tip to show your appreciation!",
-          " ",
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("br", {}),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("br", {}),
-          "This tool was created by",
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
-            "a",
-            {
-              href: "https://hey.xyz/u/hone1er",
-              target: "_blank",
-              rel: "noopener noreferrer",
-              className: "text-blue-500",
-              children: [
-                " ",
-                "@hone1er"
-              ]
-            }
-          ),
-          "! Follow on hey.xyz or any Lens app for more updates. \u{1F680}"
-        ] })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(DrawerTitle, { children: title }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(DrawerDescription, { asChild: true, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { children: description }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex max-w-sm flex-col gap-6 p-4", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex flex-col gap-6 p-4", children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { className: "text-lg font-semibold", children: "Select Chain" }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "flex flex-wrap gap-2", children: chains.map((chain) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
-          Button,
-          {
-            onClick: () => switchChain({ chainId: chain.id }),
-            size: "icon",
-            className: `h-8 w-8 ${chainId === chain.id ? `border  bg-gray-200 shadow-md shadow-${chainColorMap[chain.id]}` : ""} `,
-            variant: chainId === chain.id ? "outline" : "secondary",
-            children: chainLogoMap[chain.id]
-          },
-          chain.id
-        )) }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "flex flex-wrap gap-2", children: chains.map(({ id, name }) => {
+          const Logo = chainLogos[id];
+          const isSelected = id === chain?.id;
+          return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+            Button,
+            {
+              type: "button",
+              onClick: () => handleSwitchChain(id),
+              disabled: isSending,
+              size: "sm",
+              "aria-pressed": isSelected,
+              className: cn(
+                "h-8 gap-2 border",
+                isSelected && "border-primary bg-accent shadow-md",
+                isSelected && chainShadows[id]
+              ),
+              variant: isSelected ? "outline" : "secondary",
+              children: [
+                Logo && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Logo, { className: "h-5 w-5", "aria-hidden": true }),
+                name
+              ]
+            },
+            id
+          );
+        }) }),
         /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
           Select,
           {
-            onValueChange: (val) => setSelectedCurrencyAddress(val),
+            value: currency?.id ?? "",
+            onValueChange: setCurrencyId,
+            disabled: isSending,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(SelectTrigger, { className: "w-[180px]", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(SelectValue, { placeholder: "Currency" }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(SelectContent, { children: currencyMap[chainId]?.map((currency) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(SelectItem, { value: currency.address, children: [
-                currency.name,
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(SelectTrigger, { className: "w-full", "aria-label": "Currency", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(SelectValue, { placeholder: "Currency" }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(SelectContent, { children: currencies.map(({ id, name, symbol }) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(SelectItem, { value: id, children: [
+                name,
                 " (",
-                currency.symbol,
+                symbol,
                 ")"
-              ] }, currency.address)) })
+              ] }, id)) })
             ]
           }
-        )
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "flex flex-col gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("label", { htmlFor: amountId, className: "text-sm font-medium", children: "Amount" }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+            Input,
+            {
+              id: amountId,
+              placeholder: "Enter amount",
+              value: amount,
+              onChange: (event) => setAmount(event.target.value),
+              disabled: isSending,
+              inputMode: "decimal",
+              autoComplete: "off"
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "text-sm empty:hidden", "aria-live": "polite", children: [
+          hint && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "text-muted-foreground", children: hint }),
+          error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "break-words text-red-600", children: error }),
+          tip && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("p", { children: [
+            receipt.isSuccess ? "Thanks for the tip! \u{1F680}" : receipt.isError ? "Your tip failed or could not be confirmed." : "Tip sent. Waiting for confirmation\u2026",
+            " ",
+            explorerUrl && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+              "a",
+              {
+                href: `${explorerUrl}/tx/${tip.hash}`,
+                target: "_blank",
+                rel: "noopener noreferrer",
+                className: "text-blue-500 underline",
+                children: "View transaction"
+              }
+            )
+          ] })
+        ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "p-4 pb-0", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "mt-3", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
-        Input,
-        {
-          placeholder: "Enter amount",
-          value: amount,
-          onChange: (e) => setAmount(e.target.value),
-          type: "number",
-          min: "0",
-          step: "0.01"
-        }
-      ) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(DrawerFooter, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
           Button,
           {
-            onClick: () => handleTransferERC20(selectedCurrencyAddress),
-            children: "Send"
+            type: "button",
+            onClick: handleSend,
+            disabled: !isRecipientValid || !account || !value || isSending,
+            children: isSending ? "Confirm in your wallet\u2026" : currency && value ? `Send ${(0, import_viem2.formatUnits)(value, currency.decimals)} ${currency.symbol}` : "Send"
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(DrawerClose, { asChild: true, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { variant: "outline", children: "Cancel" }) })
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(DrawerClose, { asChild: true, children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button, { type: "button", variant: "outline", children: tip ? "Close" : "Cancel" }) })
       ] })
     ] }) })
   ] });
 }
-function PointerIcon({ ...props }) {
+function PointerIcon(props) {
   return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
     "svg",
     {

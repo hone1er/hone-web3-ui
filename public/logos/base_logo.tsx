@@ -1,4 +1,6 @@
-export default function BaseLogo() {
+import type { SVGProps } from 'react';
+
+export default function BaseLogo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       width="146"
@@ -6,6 +8,7 @@ export default function BaseLogo() {
       viewBox="0 0 146 146"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
+      {...props}
     >
       <circle cx="73" cy="73" r="73" fill="#0052FF" />
       <path

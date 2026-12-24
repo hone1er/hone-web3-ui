@@ -1,4 +1,6 @@
-export default function PolygonLogo() {
+import type { SVGProps } from 'react';
+
+export default function PolygonLogo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       width="360"
@@ -6,6 +8,7 @@ export default function PolygonLogo() {
       viewBox="0 0 360 360"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
+      {...props}
     >
       <rect width="360" height="360" rx="180" fill="#6C00F6" />
       <path

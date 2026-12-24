@@ -1,10 +1,21 @@
-import React, { useState } from 'react';
+import * as React from 'react';
 import {
+  useAccount,
   useChainId,
+  useChains,
   useSendTransaction,
   useSwitchChain,
+  useWaitForTransactionReceipt,
   useWriteContract,
 } from 'wagmi';
+import {
+  formatUnits,
+  isAddress,
+  parseAbi,
+  zeroAddress,
+  type Address,
+  type Hash,
+} from 'viem';
 import {
   Drawer,
   DrawerClose,
@@ -15,7 +26,6 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from './ui/drawer';
-import { erc20Abi, parseEther } from 'viem';
 import { Input } from './ui/input';
 import PolygonLogo from '../../public/logos/polygon_logo';
 import OptimismLogo from '../../public/logos/optimism_logo';
@@ -29,226 +39,290 @@ import {
   SelectValue,
 } from './ui/select';
 import { Button } from './ui/button';
-import { Currency } from '../Currency';
+import { cn } from '@/lib/utils';
+import {
+  defaultCurrencies,
+  getChainCurrencies,
+  parseAmount,
+  type TipCurrency,
+} from '../currencies';
 
-const currencyMap: Record<number, Currency[]> = {
-  1: [
-    {
-      name: 'Ethereum',
-      symbol: 'ETH',
-      address: '0x',
-    },
-    {
-      name: 'Dai Stablecoin',
-      symbol: 'DAI',
-      address: '0x6B175474E89094C44Da98b954EedeAC495271d0F',
-    },
-    {
-      name: 'USD Coin',
-      symbol: 'USDC',
-      address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
-    },
-    {
-      name: 'Tether USD',
-      symbol: 'USDT',
-      address: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
-    },
-    {
-      name: 'Polygon',
-      symbol: 'MATIC',
-      address: '0x7D1AfA7B718fb893dB30A3aBc0Cfc608AaCfeBB0',
-    },
-  ],
-  137: [
-    {
-      name: 'Wrapped Ethereum',
-      symbol: 'WETH',
-      address: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619',
-    },
-    {
-      name: 'Dai Stablecoin',
-      symbol: 'DAI',
-      address: '0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063',
-    },
-    {
-      name: 'USD Coin',
-      symbol: 'USDC',
-      address: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
-    },
+// USDT on Ethereum returns nothing from `transfer`, so an ABI that declares the
+// standard `bool` return value (like viem's `erc20Abi`) fails to decode it.
+const transferAbi = parseAbi(['function transfer(address to, uint256 amount)']);
 
-    {
-      name: 'Wrapped Matic',
-      symbol: 'MATIC',
-      address: '0x',
-    },
-  ],
+const chainLogos: Record<
+  number,
+  React.ComponentType<React.SVGProps<SVGSVGElement>>
+> = {
+  1: EthereumLogo,
+  10: OptimismLogo,
+  137: PolygonLogo,
+  8453: BaseLogo,
 };
-export function TipDrawer({
-  className,
-  tipJarAddress,
-}: {
+
+// Tailwind only generates classes it can find as complete strings.
+const chainShadows: Record<number, string> = {
+  1: 'shadow-gray-600',
+  10: 'shadow-red-600',
+  137: 'shadow-violet-600',
+  8453: 'shadow-blue-600',
+};
+
+function getErrorMessage(error: unknown): string {
+  const { shortMessage, message } = error as {
+    shortMessage?: string;
+    message?: string;
+  };
+  return shortMessage || message || 'Something went wrong. Please try again.';
+}
+
+export type TipDrawerProps = {
+  /** Address that receives the tips, on every chain that's offered. */
+  tipJarAddress: Address;
+  /** Heading of the drawer. */
+  title?: React.ReactNode;
+  /** Text under the title. */
+  description?: React.ReactNode;
+  /**
+   * Ids of the chains to offer, in order. They also have to be in your wagmi
+   * config; ones that aren't are left out. Defaults to every chain in the config.
+   */
+  chains?: readonly number[];
+  /**
+   * Currencies to offer, in order. Each is only shown on the chains it exists
+   * on. Defaults to the native currency and every built-in token.
+   */
+  currencies?: readonly TipCurrency[];
+  /**
+   * Element that opens the drawer, instead of the default button. It has to
+   * accept a ref and button props, as a plain `<button>` does.
+   */
+  trigger?: React.ReactElement;
+  /** Extra classes for the default button. */
   className?: string;
-  tipJarAddress: `0x${string}`;
-}) {
-  const [amount, setAmount] = useState('');
-  const chainId = useChainId();
+};
 
-  const { sendTransaction } = useSendTransaction();
+export function TipDrawer({
+  tipJarAddress,
+  title = 'Send a tip!',
+  description = 'Show your appreciation with a tip.',
+  chains: chainIds,
+  currencies: offeredCurrencies = defaultCurrencies,
+  trigger,
+  className,
+}: TipDrawerProps) {
+  const amountId = React.useId();
+  const [amount, setAmount] = React.useState('');
+  const [currencyId, setCurrencyId] = React.useState('');
+  const [isSending, setIsSending] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const [tip, setTip] = React.useState<{ hash: Hash; chainId: number }>();
+
+  const { address: account, chainId: walletChainId } = useAccount();
+  const currentChainId = useChainId();
+  const configChains = useChains();
+  const { switchChainAsync } = useSwitchChain();
+  const { sendTransactionAsync } = useSendTransaction();
   const { writeContractAsync } = useWriteContract();
-  const { chains, switchChain } = useSwitchChain();
-  const [selectedCurrencyAddress, setSelectedCurrencyAddress] = useState('');
-  const chainLogoMap: Record<number | string, JSX.Element> = {
-    137: <PolygonLogo />,
-    10: <OptimismLogo />,
-    8453: <BaseLogo />,
-    1: <EthereumLogo />,
-  };
+  const receipt = useWaitForTransactionReceipt({
+    hash: tip?.hash,
+    chainId: tip?.chainId,
+    // A reverted transaction is an error here, and retrying won't change that.
+    // Failed RPC requests are already retried by viem.
+    query: { retry: false },
+  });
 
-  const chainColorMap: Record<number, string> = {
-    137: 'violet-600',
-    10: 'red-600',
-    8453: 'blue-600',
-    1: 'gray-600',
-  };
+  const chains = chainIds
+    ? chainIds.flatMap((id) => configChains.find((c) => c.id === id) ?? [])
+    : configChains;
+  // The app can be on a chain that isn't offered here. Sending then switches to
+  // the first one that is.
+  const chain = chains.find(({ id }) => id === currentChainId) ?? chains[0];
 
-  const handleTransferERC20 = async (address: `0x${string}`) => {
+  const currencies = chain ? getChainCurrencies(chain, offeredCurrencies) : [];
+  const currency =
+    currencies.length === 1
+      ? currencies[0]
+      : currencies.find(({ id }) => id === currencyId);
+  const value = currency && parseAmount(amount, currency.decimals);
+
+  const isRecipientValid =
+    isAddress(tipJarAddress) && tipJarAddress !== zeroAddress;
+
+  const explorerUrl = configChains.find(({ id }) => id === tip?.chainId)
+    ?.blockExplorers?.default.url;
+
+  let hint = '';
+  if (!isRecipientValid) {
+    hint = 'Tips are unavailable: the recipient address is not valid.';
+  } else if (!currencies.length) {
+    hint = chain
+      ? `There are no currencies to tip with on ${chain.name}.`
+      : 'Tips are unavailable: no supported chain is configured.';
+  } else if (!account) {
+    hint = 'Connect your wallet to send a tip.';
+  } else if (amount && currency && !value) {
+    hint = `Enter an amount above 0 with at most ${currency.decimals} decimal places.`;
+  }
+
+  const handleSwitchChain = async (id: number) => {
+    setError('');
     try {
-      await writeContractAsync(
-        {
-          address: address,
-          abi: erc20Abi,
-          functionName: 'transfer',
-          args: [tipJarAddress, parseEther(amount)],
-        },
-        {
-          onError: (error) => {
-            alert(error.message);
-          },
-          onSuccess: (hash: string) => {
-            alert(
-              `Thanks for the tip! 🚀 
-          Transaction hash: ` +
-                hash +
-                `Check it out on Etherscan: https://etherscan.io/tx/` +
-                hash
-            );
-          },
-        }
-      );
+      await switchChainAsync({ chainId: id });
     } catch (error) {
-      console.error(error);
+      setError(getErrorMessage(error));
     }
   };
 
   const handleSend = async () => {
+    if (!isRecipientValid || !chain || !currency || !value) return;
+    const chainId = chain.id;
+    setError('');
+    setTip(undefined);
+    setIsSending(true);
     try {
-      sendTransaction({
-        to: tipJarAddress,
-
-        value: parseEther(amount),
-      });
+      // The wallet can also be on a chain that isn't in the wagmi config, which
+      // only `walletChainId` tells us.
+      if (walletChainId !== chainId) await switchChainAsync({ chainId });
+      const hash = currency.address
+        ? await writeContractAsync({
+            chainId,
+            address: currency.address,
+            abi: transferAbi,
+            functionName: 'transfer',
+            args: [tipJarAddress, value],
+          })
+        : await sendTransactionAsync({ chainId, to: tipJarAddress, value });
+      setTip({ hash, chainId });
+      setAmount('');
     } catch (error) {
-      console.error(error);
+      setError(getErrorMessage(error));
+    } finally {
+      setIsSending(false);
     }
   };
 
   return (
     <Drawer>
       <DrawerTrigger asChild>
-        <Button
-          size={'sm'}
-          variant={'outline'}
-          className={`flex items-center gap-2 ${className}`}
-        >
-          <PointerIcon className='h-5 w-5' />
-          <span>Send Tip</span>
-        </Button>
+        {trigger ?? (
+          <Button
+            type='button'
+            size='sm'
+            variant='outline'
+            className={cn('flex items-center gap-2', className)}
+          >
+            <PointerIcon className='h-5 w-5' aria-hidden />
+            <span>Send Tip</span>
+          </Button>
+        )}
       </DrawerTrigger>
-      <DrawerContent>
-        <div className='mx-auto w-full max-w-sm'>
+      <DrawerContent className='max-h-[90dvh]'>
+        <div className='mx-auto w-full max-w-sm overflow-y-auto'>
           <DrawerHeader className='space-y-4'>
-            <DrawerTitle>Send a tip!</DrawerTitle>
-            <DrawerDescription>
-              Did this tool help you? Send a tip to show your appreciation!{' '}
-              <br />
-              <br />
-              This tool was created by
-              <a
-                href='https://hey.xyz/u/hone1er'
-                target='_blank'
-                rel='noopener noreferrer'
-                className='text-blue-500'
-              >
-                {' '}
-                @hone1er
-              </a>
-              ! Follow on hey.xyz or any Lens app for more updates. 🚀
+            <DrawerTitle>{title}</DrawerTitle>
+            <DrawerDescription asChild>
+              <div>{description}</div>
             </DrawerDescription>
           </DrawerHeader>
-          <div className='flex max-w-sm flex-col gap-6 p-4'>
+          <div className='flex flex-col gap-6 p-4'>
             <h3 className='text-lg font-semibold'>Select Chain</h3>
             <div className='flex flex-wrap gap-2'>
-              {chains.map((chain) => (
-                <Button
-                  key={chain.id}
-                  onClick={() => switchChain({ chainId: chain.id })}
-                  size='icon'
-                  className={`h-8 w-8 ${
-                    chainId === chain.id
-                      ? `border  bg-gray-200 shadow-md shadow-${
-                          chainColorMap[chain.id]
-                        }`
-                      : ''
-                  } `}
-                  variant={chainId === chain.id ? 'outline' : 'secondary'}
-                >
-                  {chainLogoMap[chain.id]}
-                </Button>
-              ))}
+              {chains.map(({ id, name }) => {
+                const Logo = chainLogos[id];
+                const isSelected = id === chain?.id;
+                return (
+                  <Button
+                    key={id}
+                    type='button'
+                    onClick={() => handleSwitchChain(id)}
+                    disabled={isSending}
+                    size='sm'
+                    aria-pressed={isSelected}
+                    className={cn(
+                      'h-8 gap-2 border',
+                      isSelected && 'border-primary bg-accent shadow-md',
+                      isSelected && chainShadows[id]
+                    )}
+                    variant={isSelected ? 'outline' : 'secondary'}
+                  >
+                    {Logo && <Logo className='h-5 w-5' aria-hidden />}
+                    {name}
+                  </Button>
+                );
+              })}
             </div>
             <Select
-              onValueChange={(val: string) => setSelectedCurrencyAddress(val)}
+              value={currency?.id ?? ''}
+              onValueChange={setCurrencyId}
+              disabled={isSending}
             >
-              <SelectTrigger className='w-[180px]'>
+              <SelectTrigger className='w-full' aria-label='Currency'>
                 <SelectValue placeholder='Currency' />
               </SelectTrigger>
               <SelectContent>
-                {currencyMap[chainId]?.map((currency: Currency) => (
-                  <SelectItem key={currency.address} value={currency.address}>
-                    {currency.name} ({currency.symbol})
+                {currencies.map(({ id, name, symbol }) => (
+                  <SelectItem key={id} value={id}>
+                    {name} ({symbol})
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-          </div>
-          <div className='p-4 pb-0'>
-            <div className='mt-3'>
+            <div className='flex flex-col gap-2'>
+              <label htmlFor={amountId} className='text-sm font-medium'>
+                Amount
+              </label>
               <Input
-                placeholder={'Enter amount'}
+                id={amountId}
+                placeholder='Enter amount'
                 value={amount}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                  setAmount(e.target.value)
-                }
-                type='number'
-                min='0'
-                step='0.01'
+                onChange={(event) => setAmount(event.target.value)}
+                disabled={isSending}
+                inputMode='decimal'
+                autoComplete='off'
               />
+            </div>
+            <div className='text-sm empty:hidden' aria-live='polite'>
+              {hint && <p className='text-muted-foreground'>{hint}</p>}
+              {error && <p className='break-words text-red-600'>{error}</p>}
+              {tip && (
+                <p>
+                  {receipt.isSuccess
+                    ? 'Thanks for the tip! 🚀'
+                    : receipt.isError
+                      ? 'Your tip failed or could not be confirmed.'
+                      : 'Tip sent. Waiting for confirmation…'}{' '}
+                  {explorerUrl && (
+                    <a
+                      href={`${explorerUrl}/tx/${tip.hash}`}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      className='text-blue-500 underline'
+                    >
+                      View transaction
+                    </a>
+                  )}
+                </p>
+              )}
             </div>
           </div>
           <DrawerFooter>
             <Button
-              onClick={() => {
-                if (selectedCurrencyAddress === '0x') {
-                  handleSend();
-                  return;
-                }
-                handleTransferERC20(selectedCurrencyAddress as `0x${string}`);
-              }}
+              type='button'
+              onClick={handleSend}
+              disabled={!isRecipientValid || !account || !value || isSending}
             >
-              Send
+              {isSending
+                ? 'Confirm in your wallet…'
+                : currency && value
+                  ? `Send ${formatUnits(value, currency.decimals)} ${currency.symbol}`
+                  : 'Send'}
             </Button>
             <DrawerClose asChild>
-              <Button variant='outline'>Cancel</Button>
+              <Button type='button' variant='outline'>
+                {tip ? 'Close' : 'Cancel'}
+              </Button>
             </DrawerClose>
           </DrawerFooter>
         </div>
@@ -257,7 +331,7 @@ export function TipDrawer({
   );
 }
 
-function PointerIcon({ ...props }) {
+function PointerIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
     <svg
       {...props}

@@ -1,86 +1,183 @@
 # hone-tip-drawer
 
-**Version: 0.0.28**
+A customizable tipping component for any React app, built with [wagmi](https://wagmi.sh) and [shadcn/ui](https://ui.shadcn.com). Give it an address and visitors can tip you straight from their wallet.
 
-## Description
-
-hone-tip-drawer is a React component built with wagmi & shadCN that allows you to accept direct tips on your website. It supports multiple blockchain networks and various ERC-20 tokens.
+- Your own title, description and button
+- Any chain in your wagmi config
+- Native currencies, built-in stablecoins, or any other ERC-20
+- Asks the wallet to switch chains when needed and links to the transaction on the chain's block explorer
 
 ## Installation
 
-Install the package via npm:
-
 ```bash
-npm install hone-tip-drawer
+npm install hone-tip-drawer wagmi viem @tanstack/react-query
 ```
 
-Or via yarn:
+Requires React 18 or later, viem 2 and wagmi 2.10.2 or later (including wagmi 3).
 
-```bash
-yarn add hone-tip-drawer
-```
+## Setup
 
-## Usage
+### 1. wagmi
 
-To use the TipDrawer component, import it into your project and include it in your JSX:
+`TipDrawer` uses your app's wagmi config, so render it inside `WagmiProvider` and `QueryClientProvider`. If your app doesn't use wagmi yet, this is all it needs:
 
 ```jsx
-Copy code
-import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TipDrawer } from 'hone-tip-drawer';
+import { createConfig, http, WagmiProvider } from 'wagmi';
+import { base, mainnet } from 'wagmi/chains';
 
-function App() {
+const config = createConfig({
+  chains: [mainnet, base],
+  transports: {
+    [mainnet.id]: http(),
+    [base.id]: http(),
+  },
+});
+const queryClient = new QueryClient();
+
+export default function App() {
   return (
-    <div>
-      <h1>My Website</h1>
-      <TipDrawer className="my-custom-class" tipJarAddress={'0x123...'}/>
-    </div>
+    <WagmiProvider config={config}>
+      <QueryClientProvider client={queryClient}>
+        <TipDrawer tipJarAddress='0xYourAddress' />
+      </QueryClientProvider>
+    </WagmiProvider>
   );
-
-export default App;
 }
 ```
 
-## Features
+Connecting a wallet is up to your app, either with [wagmi's hooks](https://wagmi.sh/react/guides/connect-wallet) or a library such as RainbowKit or ConnectKit. Until a wallet is connected, the drawer asks the visitor to connect one and keeps the Send button disabled.
 
-- Supports multiple blockchains including Ethereum, Polygon, Optimism, and Base.
-- Allows tipping with various ERC-20 tokens.
-- User-friendly drawer interface for selecting chain and currency.
-- Simple integration with existing React applications.
+### 2. Tailwind CSS
 
-## Dependencies
+The component is styled with Tailwind classes and the shadcn/ui theme.
 
-The package relies on the following dependencies:
+**If your app already uses shadcn/ui**, Tailwind only has to scan the package. With Tailwind 4, add this to your CSS file (paths are relative to that file):
 
-- `@radix-ui/react-dialog: ^1.0.5`
-- `@radix-ui/react-icons: ^1.3.0`
-- `@radix-ui/react-select: ^2.0.0`
-- `@radix-ui/react-slot: ^1.0.2`
-- `@tanstack/react-query: ^5.45.1`
-- `class-variance-authority: ^0.7.0`
-- `clsx: ^2.1.1`
-- `lucide-react: ^0.395.0`
-- `tailwind-merge: ^2.3.0`
-- `tailwindcss-animate: ^1.0.7`
-- `vaul: ^0.9.1`
-- `viem: ^2.15.1`
-- `wagmi: ^2.10.2`
+```css
+@source '../node_modules/hone-tip-drawer/dist';
+```
+
+With Tailwind 3, add this to `content` in `tailwind.config.js`:
+
+```js
+'./node_modules/hone-tip-drawer/dist/*.{js,mjs}',
+```
+
+**If it doesn't**, load the theme from this package as well:
+
+1. With Tailwind 4, add this to your CSS file:
+
+   ```css
+   @config '../node_modules/hone-tip-drawer/tailwind.config.js';
+   @source '../node_modules/hone-tip-drawer/dist';
+   ```
+
+   With Tailwind 3, use the package's config as a preset in `tailwind.config.js`:
+
+   ```js
+   module.exports = {
+     presets: [require('hone-tip-drawer/tailwind.config.js')],
+     content: [
+       './src/**/*.{js,jsx,ts,tsx}',
+       './node_modules/hone-tip-drawer/dist/*.{js,mjs}',
+     ],
+   };
+   ```
+
+2. Copy the two `@layer base` blocks from [`globals.css`](https://github.com/hone1er/hone-tip-drawer/blob/main/src/styles/globals.css) into your CSS file. They hold the theme's colors, so change them to match your app.
+
+## Usage
+
+The receiving address is the only required prop. Everything else can be customized:
+
+```jsx
+import { TipDrawer } from 'hone-tip-drawer';
+import { arbitrum, base } from 'wagmi/chains';
+
+export function TipJar() {
+  return (
+    <TipDrawer
+      tipJarAddress='0xYourAddress'
+      title='Buy me a coffee'
+      description='Tips keep this project running. Thank you!'
+      chains={[base.id, arbitrum.id]}
+      currencies={[
+        'native',
+        'USDC',
+        {
+          name: 'Arbitrum',
+          symbol: 'ARB',
+          decimals: 18,
+          addresses: {
+            [arbitrum.id]: '0x912CE59144191C1204E64559FE8253a0e49E6548',
+          },
+        },
+      ]}
+      trigger={<button>☕ Tip me</button>}
+    />
+  );
+}
+```
+
+If the visitor is on a chain you don't offer, the first one in `chains` is preselected and their wallet is asked to switch when they send. If there's only one currency to choose from, it's preselected too.
+
+### Props
+
+| Prop            | Type                | Default                              | Description                                                                                                |
+| --------------- | ------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `tipJarAddress` | `` `0x${string}` `` | **Required**                         | The address that receives the tips. Make sure you control it on every chain you offer.                     |
+| `title`         | `ReactNode`         | "Send a tip!"                        | Heading of the drawer.                                                                                     |
+| `description`   | `ReactNode`         | "Show your appreciation with a tip." | Text under the title.                                                                                      |
+| `chains`        | `number[]`          | Every chain in your wagmi config     | Ids of the chains to offer, in order. Chains that aren't in your wagmi config are left out.                |
+| `currencies`    | `TipCurrency[]`     | `'native'` and every built-in token  | Currencies to offer, in order. Each is only shown on the chains it exists on.                              |
+| `trigger`       | `ReactElement`      | A "Send Tip" button                  | Element that opens the drawer. It has to accept a ref and button props, as a plain `<button>` does.        |
+| `className`     | `string`            |                                      | Extra classes for the default button.                                                                      |
+
+### Currencies
+
+Each entry in `currencies` is one of:
+
+- `'native'`: the chain's own currency, such as ETH on Base or POL on Polygon.
+- The symbol of a built-in token:
+
+  | Token    | Chains                                      |
+  | -------- | ------------------------------------------- |
+  | `'USDC'` | Ethereum, Optimism, Polygon, Base, Arbitrum |
+  | `'DAI'`  | Ethereum, Optimism, Polygon, Base, Arbitrum |
+  | `'USDT'` | Ethereum                                    |
+  | `'WETH'` | Polygon                                     |
+  | `'POL'`  | Ethereum                                    |
+
+- An object describing any other ERC-20: `{ name, symbol, decimals, addresses }`, where `addresses` maps chain ids to the token's contract address. Copy the addresses and decimals from the token's official documentation, because a wrong value sends the wrong token or amount. If a token's decimals differ between chains, add one entry for each.
+
+In TypeScript, `TipDrawerProps`, `TipCurrency` and `TipToken` are exported for typing your own configuration.
+
+## Upgrading
+
+From 0.1:
+
+- New props: `title`, `chains`, `currencies` and `trigger`.
+- The default description no longer mentions the author of this package. Use `description` to set your own.
+
+From 0.0.x:
+
+- The recipient is now set with `tipJarAddress`. Earlier releases ignored that prop and read the `NEXT_PUBLIC_TIP_ADDRESS` environment variable instead.
+- `wagmi`, `viem` and `react` are now peer dependencies, so the component shares your app's copies.
 
 ## Development
 
-To build the package, run:
-
 ```bash
+npm install
+npm test
+npm run typecheck
 npm run build
 ```
 
 ## License
 
-This project is licensed under the MIT License.
-
-## Contributing
-
-Contributions are welcome! Please read the contributing guidelines first.
+MIT
 
 ## Author
 

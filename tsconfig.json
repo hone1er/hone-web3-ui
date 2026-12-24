@@ -4,21 +4,15 @@
       "@/*": ["./*"]
     },
 
-    "allowJs": true,
-    "resolveJsonModule": true,
     "jsx": "react-jsx",
     "strict": true,
-
+    "skipLibCheck": true,
     "esModuleInterop": true,
-
     "target": "ES2022",
-    "moduleResolution": "Node",
-    "module": "CommonJS",
-    "declaration": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "isolatedModules": true,
-    "noEmit": true,
-    "outDir": "dist"
+    "noEmit": true
   },
-  "include": ["src/*"],
-  "exclude": ["node_modules"]
+  "include": ["src"]
 }
