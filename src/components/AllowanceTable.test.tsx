@@ -45,6 +45,8 @@ async function setup(
     balance = 5_000_000n,
     nativeBalance = 10n ** 18n,
     rejectSend = false,
+    connected = true,
+    reverted = false,
   } = {},
 ) {
   const state = { allowance, balance, nativeBalance };
@@ -115,7 +117,7 @@ async function setup(
         return {
           transactionHash: hash,
           blockNumber: '0x1',
-          status: '0x1',
+          status: reverted ? '0x0' : '0x1',
           logs: [],
         };
       case 'eth_getTransactionByHash':
@@ -144,7 +146,7 @@ async function setup(
     storage: null,
     transports: { [mainnet.id]: transport, [base.id]: transport },
   });
-  await connect(config, { connector: config.connectors[0] });
+  if (connected) await connect(config, { connector: config.connectors[0] });
 
   const user = userEvent.setup({ pointerEventsCheck: 0 });
   render(
@@ -220,4 +222,25 @@ it('shows a per-row error when the transaction is rejected', async () => {
   await screen.findByText('1');
   await user.click(screen.getByRole('button', { name: 'Revoke Router' }));
   await screen.findByText(/rejected/i);
+});
+
+it('asks to connect when disconnected', async () => {
+  await setup(<AllowanceTable items={[{ token: USDC, spender }]} />, {
+    connected: false,
+  });
+  await screen.findByText(/Connect your wallet/);
+});
+
+it('shows an error when the revoke reverts', async () => {
+  const { user } = await setup(
+    <AllowanceTable
+      items={[{ token: USDC, spender, spenderName: 'Router' }]}
+    />,
+    { allowance: 1_000_000n, reverted: true },
+  );
+  await screen.findByText('1');
+  await user.click(screen.getByRole('button', { name: 'Revoke Router' }));
+  await waitFor(() =>
+    expect(document.querySelector('.text-red-600')).not.toBeNull(),
+  );
 });

@@ -46,6 +46,8 @@ async function setup(
     balance = 5_000_000n,
     nativeBalance = 10n ** 18n,
     rejectSend = false,
+    connected = true,
+    reverted = false,
   } = {},
 ) {
   const state = { allowance, balance, nativeBalance };
@@ -116,7 +118,7 @@ async function setup(
         return {
           transactionHash: hash,
           blockNumber: '0x1',
-          status: '0x1',
+          status: reverted ? '0x0' : '0x1',
           logs: [],
         };
       case 'eth_getTransactionByHash':
@@ -145,7 +147,7 @@ async function setup(
     storage: null,
     transports: { [mainnet.id]: transport, [base.id]: transport },
   });
-  await connect(config, { connector: config.connectors[0] });
+  if (connected) await connect(config, { connector: config.connectors[0] });
 
   const user = userEvent.setup({ pointerEventsCheck: 0 });
   render(
@@ -271,4 +273,52 @@ it('shows an error and does not execute when the approval is rejected', async ()
   await screen.findByText(/rejected/i);
   expect(executed).toBe(false);
   expect(button.hasAttribute('disabled')).toBe(false);
+});
+
+it('explains why it is disabled when disconnected', async () => {
+  await setup(
+    <ApproveAndCallButton
+      token={USDC}
+      spender={spender}
+      amount={1n}
+      onExecute={async () => {}}
+    />,
+    { connected: false },
+  );
+  await screen.findByText('Connect your wallet to continue.');
+  expect(
+    screen.getByRole('button', { name: 'Approve' }).hasAttribute('disabled'),
+  ).toBe(true);
+});
+
+it('shows an error when there is nothing to run', async () => {
+  const { sent, user } = await setup(
+    <ApproveAndCallButton token={USDC} spender={spender} amount={1n} />,
+    { allowance: 5n },
+  );
+  await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+  await screen.findByText(/provide either call or onExecute/);
+  expect(sent).toHaveLength(0);
+});
+
+it('does not execute when the approval reverts', async () => {
+  let executed = false;
+  const { user } = await setup(
+    <ApproveAndCallButton
+      token={USDC}
+      spender={spender}
+      amount={1n}
+      onExecute={async () => {
+        executed = true;
+      }}
+    />,
+    { reverted: true },
+  );
+  const button = await screen.findByRole('button', { name: 'Approve' });
+  await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false));
+  await user.click(button);
+  await waitFor(() =>
+    expect(document.querySelector('.text-red-600')).not.toBeNull(),
+  );
+  expect(executed).toBe(false);
 });

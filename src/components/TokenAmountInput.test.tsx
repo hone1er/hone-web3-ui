@@ -45,6 +45,8 @@ async function setup(
     balance = 5_000_000n,
     nativeBalance = 10n ** 18n,
     rejectSend = false,
+    connected = true,
+    reverted = false,
   } = {},
 ) {
   const state = { allowance, balance, nativeBalance };
@@ -121,7 +123,7 @@ async function setup(
         return {
           transactionHash: hash,
           blockNumber: '0x1',
-          status: '0x1',
+          status: reverted ? '0x0' : '0x1',
           logs: [],
         };
       case 'eth_getTransactionByHash':
@@ -150,7 +152,7 @@ async function setup(
     storage: null,
     transports: { [mainnet.id]: transport, [base.id]: transport },
   });
-  await connect(config, { connector: config.connectors[0] });
+  if (connected) await connect(config, { connector: config.connectors[0] });
 
   const user = userEvent.setup({ pointerEventsCheck: 0 });
   render(
@@ -227,4 +229,26 @@ it('flags an amount above the balance', async () => {
   await user.clear(screen.getByLabelText('Amount'));
   await user.type(screen.getByLabelText('Amount'), '1');
   expect(screen.queryByText('Insufficient balance.')).toBeNull();
+});
+
+it('says so when the chain is not supported', async () => {
+  await setup(
+    <TokenAmountInput value='' onValueChange={() => {}} chainId={999} />,
+  );
+  await screen.findByText('Unsupported network.');
+});
+
+it('asks to connect when disconnected', async () => {
+  await setup(<Harness />, { connected: false });
+  await screen.findByText('Connect your wallet to see your balance.');
+});
+
+it('links the error to the input', async () => {
+  const { user } = await setup(<Harness />);
+  await pick(user, 'USD Coin (USDC)');
+  await user.type(screen.getByLabelText('Amount'), '1.1234567');
+  const message = await screen.findByText(/at most 6 decimal places/);
+  expect(screen.getByLabelText('Amount').getAttribute('aria-describedby')).toBe(
+    message.id,
+  );
 });

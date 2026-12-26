@@ -100,6 +100,13 @@ export function TokenAmountInput({
     error = 'Insufficient balance.';
   }
 
+  const errorId = `${amountId}-error`;
+  let hint = '';
+  if (!chain) hint = 'Unsupported network.';
+  else if (!currencies.length)
+    hint = `No currencies available on ${chain.name}.`;
+  else if (!account) hint = 'Connect your wallet to see your balance.';
+
   return (
     <div className={cn('flex flex-col gap-2', className)}>
       <Select
@@ -138,6 +145,7 @@ export function TokenAmountInput({
           inputMode='decimal'
           autoComplete='off'
           aria-invalid={!!error}
+          aria-describedby={error ? errorId : undefined}
         />
         <Button
           type='button'
@@ -153,7 +161,12 @@ export function TokenAmountInput({
         </Button>
       </div>
       <div className='text-sm empty:hidden' aria-live='polite'>
-        {error && <p className='break-words text-red-600'>{error}</p>}
+        {hint && <p className='text-muted-foreground'>{hint}</p>}
+        {error && (
+          <p id={errorId} className='break-words text-red-600'>
+            {error}
+          </p>
+        )}
       </div>
     </div>
   );

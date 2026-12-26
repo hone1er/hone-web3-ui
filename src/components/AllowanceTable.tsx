@@ -262,7 +262,7 @@ export function AllowanceTable({ items, className }: AllowanceTableProps) {
                             setCapping(undefined);
                             sendApproval(item, key, capValue);
                           }}
-                          disabled={capValue === undefined}
+                          disabled={isPending || capValue === undefined}
                         >
                           Set cap
                         </Button>

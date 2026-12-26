@@ -110,6 +110,10 @@ export function ApproveAndCallButton({
   const handleClick = async () => {
     if (!account) return;
     setError('');
+    if (!call && !onExecute) {
+      setError('Nothing to run: provide either call or onExecute.');
+      return;
+    }
     try {
       // The wallet can be on a chain that isn't in the wagmi config, which
       // only `walletChainId` tells us.
@@ -188,6 +192,11 @@ export function ApproveAndCallButton({
         {label}
       </Button>
       <div className='text-sm empty:hidden' aria-live='polite'>
+        {!account && (
+          <p className='text-muted-foreground'>
+            Connect your wallet to continue.
+          </p>
+        )}
         {error && <p className='break-words text-red-600'>{error}</p>}
       </div>
     </div>
