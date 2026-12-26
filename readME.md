@@ -188,7 +188,7 @@ import { CryptoCheckout, SplitPaymentDrawer, TokenGate } from 'hone-tip-drawer';
   ]}
 />
 
-<TokenGate requirements={{ type: 'erc721', address: '0xNft' }} fallback={{ title: 'Holders only' }}>
+<TokenGate requirements={{ type: 'erc721', address: '0xNft' }} fallback={{ locked: <p>Holders only</p> }}>
   <SecretContent />
 </TokenGate>
 ```
