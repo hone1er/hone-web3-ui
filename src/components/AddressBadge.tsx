@@ -168,9 +168,29 @@ export function AddressBadge({
   const styles = sizeClasses[size];
 
   const handleCopy = async () => {
+    if (!validAddress) return;
     try {
+      let didCopy = false;
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(displayAddress);
+        didCopy = true;
+      } else if (typeof document !== 'undefined' && document.execCommand) {
+        const textarea = document.createElement('textarea');
+        textarea.value = displayAddress;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          didCopy = document.execCommand('copy');
+        } finally {
+          document.body.removeChild(textarea);
+        }
+      }
+      if (!didCopy) {
+        setCopied(false);
+        return;
       }
       setCopied(true);
       onCopy?.(displayAddress);
@@ -182,6 +202,21 @@ export function AddressBadge({
       setCopied(false);
     }
   };
+
+  if (!validAddress) {
+    return (
+      <span
+        role='status'
+        className={cn(
+          'inline-flex items-center rounded-md border border-red-300 bg-background font-medium text-red-600',
+          styles.container,
+          className
+        )}
+      >
+        <span>Invalid address</span>
+      </span>
+    );
+  }
 
   return (
     <span
@@ -213,22 +248,30 @@ export function AddressBadge({
         {primaryLabel}
       </span>
       {copyable && (
-        <button
-          type='button'
-          onClick={handleCopy}
-          aria-label={copied ? 'Copied address' : 'Copy address'}
-          title={copied ? 'Copied!' : 'Copy address'}
-          className={cn(
-            'inline-flex shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            styles.action
-          )}
-        >
-          {copied ? (
-            <Check className={cn(styles.icon, 'text-emerald-600')} aria-hidden />
-          ) : (
-            <Copy className={styles.icon} aria-hidden />
-          )}
-        </button>
+        <>
+          <button
+            type='button'
+            onClick={handleCopy}
+            aria-label={copied ? 'Copied address' : 'Copy address'}
+            title={copied ? 'Copied!' : 'Copy address'}
+            className={cn(
+              'inline-flex shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              styles.action
+            )}
+          >
+            {copied ? (
+              <Check
+                className={cn(styles.icon, 'text-emerald-600')}
+                aria-hidden
+              />
+            ) : (
+              <Copy className={styles.icon} aria-hidden />
+            )}
+          </button>
+          <span className='sr-only' aria-live='polite'>
+            {copied ? 'Address copied' : ''}
+          </span>
+        </>
       )}
       {showExplorerLink && resolvedExplorerUrl && (
         <a

@@ -135,6 +135,44 @@ describe('AddressBadge', () => {
     expect(
       screen.getByRole('button', { name: 'Copied address' })
     ).toBeTruthy();
+    expect(screen.getByText('Address copied')).toBeTruthy();
+  });
+
+  it('does not report copied when clipboard APIs are unavailable', async () => {
+    const originalClipboard = navigator.clipboard;
+    const originalExecCommand = document.execCommand;
+    Object.defineProperty(navigator, 'clipboard', {
+      value: undefined,
+      configurable: true,
+    });
+    document.execCommand = undefined as unknown as typeof document.execCommand;
+    const onCopy = vi.fn();
+
+    try {
+      renderBadge({ onCopy });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Copy address' }));
+      });
+
+      expect(onCopy).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Copy address' })).toBeTruthy();
+      expect(screen.queryByText('Address copied')).toBeNull();
+    } finally {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: originalClipboard,
+        configurable: true,
+      });
+      document.execCommand = originalExecCommand;
+    }
+  });
+
+  it('renders an invalid address state without copy or explorer actions', () => {
+    renderBadge({ address: '0xnot-an-address' as Address });
+    expect(screen.getByText('Invalid address')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Copy/i })).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: 'View on block explorer' })
+    ).toBeNull();
   });
 
   it('resets copied feedback after copiedDuration', async () => {
