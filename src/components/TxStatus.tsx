@@ -5,7 +5,7 @@ import {
   Loader2,
   XCircle,
 } from 'lucide-react';
-import { useChains, useWaitForTransactionReceipt } from 'wagmi';
+import { useChainId, useChains, useWaitForTransactionReceipt } from 'wagmi';
 import type { Hash } from 'viem';
 import { cn } from '@/lib/utils';
 
@@ -130,7 +130,9 @@ export function TxStatus({
   onError,
   className,
 }: TxStatusProps) {
+  const currentChainId = useChainId();
   const chains = useChains();
+  const resolvedChainId = chainId ?? currentChainId;
   const receipt = useWaitForTransactionReceipt({
     hash,
     chainId,
@@ -188,7 +190,7 @@ export function TxStatus({
 
   const resolvedExplorerBase =
     customExplorerUrl ??
-    chains.find((c) => c.id === chainId)?.blockExplorers?.default.url;
+    chains.find((c) => c.id === resolvedChainId)?.blockExplorers?.default.url;
   const txExplorerHref =
     hash && resolvedExplorerBase
       ? `${resolvedExplorerBase.replace(/\/+$/, '')}/tx/${hash}`

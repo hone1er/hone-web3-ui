@@ -63,7 +63,7 @@ export function ChainGuard({
   onSwitchError,
   className,
 }: ChainGuardProps) {
-  const { address, isConnected, chainId: walletChainId } = useAccount();
+  const { address, isConnected, status, chainId: walletChainId } = useAccount();
   const configChains = useChains();
   const { switchChainAsync, isPending: isSwitchPending } = useSwitchChain();
 
@@ -130,6 +130,22 @@ export function ChainGuard({
 
   if (!walletConnected && !requireConnection) {
     return <>{children}</>;
+  }
+
+  if (status === 'reconnecting') {
+    return (
+      <div
+        role='status'
+        aria-live='polite'
+        className={cn(
+          'flex items-center gap-2 rounded-lg border bg-card p-4 text-sm text-muted-foreground shadow-sm',
+          className
+        )}
+      >
+        <Loader2 className='h-4 w-4 shrink-0 animate-spin' aria-hidden />
+        <span>Reconnecting wallet…</span>
+      </div>
+    );
   }
 
   if (!walletConnected && disconnectedFallback !== undefined) {

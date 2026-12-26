@@ -135,6 +135,17 @@ describe('TxStatus', () => {
     ).toBe(`https://polygonscan.com/tx/${txHash}`);
   });
 
+  it('resolves block explorer link from current wagmi chain when chainId is omitted', () => {
+    renderTxStatus({
+      pending: true,
+      props: { hash: txHash },
+    });
+
+    expect(
+      screen.getByRole('link', { name: /View on explorer/ }).getAttribute('href')
+    ).toBe(`https://etherscan.io/tx/${txHash}`);
+  });
+
   it('shows confirmed state with block number, gas used, and calls onConfirmed', async () => {
     const onConfirmed = vi.fn();
     renderTxStatus({
