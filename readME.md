@@ -154,6 +154,80 @@ Each entry in `currencies` is one of:
 
 In TypeScript, `TipDrawerProps`, `TipCurrency` and `TipToken` are exported for typing your own configuration.
 
+## More components
+
+Besides `TipDrawer`, the package exports building blocks for wallet-based apps. All of them need the same `WagmiProvider` / `QueryClientProvider` setup and Tailwind configuration as `TipDrawer`. Props, data types and helpers are exported with full TypeScript types.
+
+| Component | Group | Purpose |
+| --- | --- | --- |
+| `TipDrawer` | Payments | Drawer for tipping an address in native or ERC-20 currency |
+| `CryptoCheckout` | Payments | Pay a fixed amount (token or USD) to a recipient. Helpers: `usdToTokenAmount`, `getPaymentUri` |
+| `SplitPaymentDrawer` | Payments | Split one payment between several recipients. Helpers: `getSplitBps`, `splitAmount` |
+| `TokenGate` | Payments | Render children only if the wallet holds ERC-20, ERC-721 or ERC-1155 tokens |
+| `AddressBadge` | Identity | Shortened address with ENS name, avatar, copy and explorer link |
+| `AddressInput` | Identity | Address field with ENS resolution and validation |
+| `SiweButton` | Identity | Sign-In with Ethereum button. Helper: `formatSiweMessage` |
+| `ApproveAndCallButton` | Tokens | Approves an ERC-20 allowance, then runs a contract call |
+| `AllowanceTable` | Tokens | Lists ERC-20 allowances and lets users revoke or change them |
+| `TokenAmountInput` | Tokens | Amount field with a currency selector |
+| `ChainGuard` | Transactions | Shows children only on the right chain, otherwise offers a switch |
+| `TxStatus` | Transactions | Pending, confirmed and failed state of a transaction. Helper: `getWalletErrorMessage` |
+| `GasFeePreview` | Transactions | Estimated network fee, optionally in USD |
+
+### Payments
+
+```jsx
+import { CryptoCheckout, SplitPaymentDrawer, TokenGate } from 'hone-tip-drawer';
+
+<CryptoCheckout recipient='0xShop' amount='25' denomination='usd' tokenPrices={{ ETH: 3000 }} onSuccess={(p) => console.log(p)} />
+
+<SplitPaymentDrawer
+  recipients={[
+    { address: '0xAlice', share: 60 },
+    { address: '0xBob', share: 40 },
+  ]}
+/>
+
+<TokenGate requirements={{ type: 'erc721', address: '0xNft' }} fallback={{ title: 'Holders only' }}>
+  <SecretContent />
+</TokenGate>
+```
+
+### Identity
+
+```jsx
+import { AddressBadge, AddressInput, SiweButton } from 'hone-tip-drawer';
+
+<AddressBadge address='0xYourAddress' showEns copyable />
+<AddressInput onChange={(address) => setRecipient(address)} />
+<SiweButton getNonce={fetchNonce} verify={(params) => api.verify(params)} />
+```
+
+### Tokens
+
+```jsx
+import { AllowanceTable, ApproveAndCallButton, TokenAmountInput } from 'hone-tip-drawer';
+
+<TokenAmountInput value={amount} onValueChange={setAmount} />
+<ApproveAndCallButton token='0xToken' spender='0xSpender' amount={1000000n} onExecute={deposit}>
+  Deposit
+</ApproveAndCallButton>
+<AllowanceTable items={allowances} />
+```
+
+### Transactions
+
+```jsx
+import { ChainGuard, GasFeePreview, TxStatus } from 'hone-tip-drawer';
+
+<ChainGuard chainId={8453}>
+  <GasFeePreview to='0xContract' data={calldata} />
+  <TxStatus hash={hash} />
+</ChainGuard>
+```
+
+Check the exported `*Props` types for every option.
+
 ## Upgrading
 
 From 0.1:

@@ -31,7 +31,25 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/index.ts
 var index_exports = {};
 __export(index_exports, {
-  TipDrawer: () => TipDrawer
+  AddressBadge: () => AddressBadge,
+  AddressInput: () => AddressInput,
+  AllowanceTable: () => AllowanceTable,
+  ApproveAndCallButton: () => ApproveAndCallButton,
+  ChainGuard: () => ChainGuard,
+  CryptoCheckout: () => CryptoCheckout,
+  GasFeePreview: () => GasFeePreview,
+  SiweButton: () => SiweButton,
+  SplitPaymentDrawer: () => SplitPaymentDrawer,
+  TipDrawer: () => TipDrawer,
+  TokenAmountInput: () => TokenAmountInput,
+  TokenGate: () => TokenGate,
+  TxStatus: () => TxStatus,
+  formatSiweMessage: () => formatSiweMessage,
+  getPaymentUri: () => getPaymentUri,
+  getSplitBps: () => getSplitBps,
+  getWalletErrorMessage: () => getWalletErrorMessage,
+  splitAmount: () => splitAmount,
+  usdToTokenAmount: () => usdToTokenAmount
 });
 module.exports = __toCommonJS(index_exports);
 
@@ -775,7 +793,2584 @@ function PointerIcon(props) {
     }
   );
 }
+
+// src/components/AddressBadge.tsx
+var React6 = __toESM(require("react"));
+var import_lucide_react2 = require("lucide-react");
+var import_viem3 = require("viem");
+var import_ens = require("viem/ens");
+var import_wagmi2 = require("wagmi");
+var import_jsx_runtime10 = require("react/jsx-runtime");
+var sizeClasses = {
+  sm: {
+    container: "gap-1.5 px-2 py-1 text-xs",
+    avatar: "h-4 w-4",
+    icon: "h-3 w-3",
+    action: "h-5 w-5"
+  },
+  md: {
+    container: "gap-2 px-2.5 py-1.5 text-sm",
+    avatar: "h-5 w-5",
+    icon: "h-3.5 w-3.5",
+    action: "h-6 w-6"
+  },
+  lg: {
+    container: "gap-2.5 px-3 py-2 text-base",
+    avatar: "h-6 w-6",
+    icon: "h-4 w-4",
+    action: "h-7 w-7"
+  }
+};
+function truncateAddress(address, prefixLength, suffixLength) {
+  if (address.length <= prefixLength + suffixLength + 1) return address;
+  return `${address.slice(0, prefixLength)}\u2026${address.slice(-suffixLength)}`;
+}
+function safeNormalizeEns(name) {
+  if (!name) return void 0;
+  try {
+    return (0, import_ens.normalize)(name);
+  } catch {
+    return name;
+  }
+}
+function getIdenticonStyle(seed) {
+  const hex = seed.replace(/^0x/i, "").padEnd(12, "0");
+  const hue1 = parseInt(hex.slice(0, 4), 16) % 360;
+  const hue2 = (hue1 + 60 + parseInt(hex.slice(4, 8), 16) % 120) % 360;
+  return {
+    background: `linear-gradient(135deg, hsl(${hue1} 70% 55%), hsl(${hue2} 70% 45%))`
+  };
+}
+function buildExplorerAddressUrl(explorerUrl, address) {
+  if (!explorerUrl) return void 0;
+  const trimmed = explorerUrl.replace(/\/+$/, "");
+  if (trimmed.includes("/address/")) return trimmed;
+  return `${trimmed}/address/${address}`;
+}
+function AddressBadge({
+  address,
+  chainId,
+  ensChainId = 1,
+  showEns = true,
+  showAvatar = true,
+  copyable = true,
+  showExplorerLink = true,
+  explorerUrl,
+  prefixLength = 6,
+  suffixLength = 4,
+  full = false,
+  size = "md",
+  copiedDuration = 2e3,
+  onCopy,
+  className
+}) {
+  const [copied, setCopied] = React6.useState(false);
+  const [avatarFailed, setAvatarFailed] = React6.useState(false);
+  const copyTimerRef = React6.useRef(null);
+  const validAddress = (0, import_viem3.isAddress)(address, { strict: false }) ? (0, import_viem3.getAddress)(address) : void 0;
+  const displayAddress = validAddress ?? address;
+  const currentChainId = (0, import_wagmi2.useChainId)();
+  const chains = (0, import_wagmi2.useChains)();
+  const targetChainId = chainId ?? currentChainId;
+  const { data: ensName } = (0, import_wagmi2.useEnsName)({
+    address: validAddress,
+    chainId: ensChainId,
+    query: { enabled: Boolean(showEns && validAddress) }
+  });
+  const normalizedEns = safeNormalizeEns(ensName);
+  const { data: ensAvatar } = (0, import_wagmi2.useEnsAvatar)({
+    name: normalizedEns,
+    chainId: ensChainId,
+    query: { enabled: Boolean(showAvatar && showEns && normalizedEns) }
+  });
+  React6.useEffect(() => {
+    setAvatarFailed(false);
+  }, [ensAvatar]);
+  React6.useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+  const chainExplorerBase = chains.find(({ id }) => id === targetChainId)?.blockExplorers?.default?.url;
+  const resolvedExplorerUrl = buildExplorerAddressUrl(
+    explorerUrl ?? chainExplorerBase,
+    displayAddress
+  );
+  const formattedAddress = full ? displayAddress : truncateAddress(displayAddress, prefixLength, suffixLength);
+  const primaryLabel = showEns && ensName ? ensName : formattedAddress;
+  const styles = sizeClasses[size];
+  const handleCopy = async () => {
+    if (!validAddress) return;
+    try {
+      let didCopy = false;
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(displayAddress);
+        didCopy = true;
+      } else if (typeof document !== "undefined" && document.execCommand) {
+        const textarea = document.createElement("textarea");
+        textarea.value = displayAddress;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          didCopy = document.execCommand("copy");
+        } finally {
+          document.body.removeChild(textarea);
+        }
+      }
+      if (!didCopy) {
+        setCopied(false);
+        return;
+      }
+      setCopied(true);
+      onCopy?.(displayAddress);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => {
+        setCopied(false);
+      }, copiedDuration);
+    } catch {
+      setCopied(false);
+    }
+  };
+  if (!validAddress) {
+    return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+      "span",
+      {
+        role: "status",
+        className: cn(
+          "inline-flex items-center rounded-md border border-red-300 bg-background font-medium text-red-600",
+          styles.container,
+          className
+        ),
+        children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: "Invalid address" })
+      }
+    );
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
+    "span",
+    {
+      className: cn(
+        "inline-flex items-center rounded-md border border-input bg-background font-medium text-foreground",
+        styles.container,
+        className
+      ),
+      children: [
+        showAvatar && (ensAvatar && !avatarFailed ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+          "img",
+          {
+            src: ensAvatar,
+            alt: ensName ?? displayAddress,
+            onError: () => setAvatarFailed(true),
+            className: cn("shrink-0 rounded-full object-cover", styles.avatar)
+          }
+        ) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+          "span",
+          {
+            "aria-hidden": "true",
+            style: getIdenticonStyle(displayAddress),
+            className: cn("shrink-0 rounded-full", styles.avatar)
+          }
+        )),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+          "span",
+          {
+            className: cn("truncate", !(showEns && ensName) && "font-mono"),
+            title: displayAddress,
+            children: primaryLabel
+          }
+        ),
+        copyable && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(import_jsx_runtime10.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+            "button",
+            {
+              type: "button",
+              onClick: handleCopy,
+              "aria-label": copied ? "Copied address" : "Copy address",
+              title: copied ? "Copied!" : "Copy address",
+              className: cn(
+                "inline-flex shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                styles.action
+              ),
+              children: copied ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+                import_lucide_react2.Check,
+                {
+                  className: cn(styles.icon, "text-emerald-600"),
+                  "aria-hidden": true
+                }
+              ) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_lucide_react2.Copy, { className: styles.icon, "aria-hidden": true })
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "sr-only", "aria-live": "polite", children: copied ? "Address copied" : "" })
+        ] }),
+        showExplorerLink && resolvedExplorerUrl && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+          "a",
+          {
+            href: resolvedExplorerUrl,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            "aria-label": "View on block explorer",
+            title: "View on block explorer",
+            className: cn(
+              "inline-flex shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              styles.action
+            ),
+            children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(import_lucide_react2.ExternalLink, { className: styles.icon, "aria-hidden": true })
+          }
+        )
+      ]
+    }
+  );
+}
+
+// src/components/AddressInput.tsx
+var React7 = __toESM(require("react"));
+var import_lucide_react3 = require("lucide-react");
+var import_viem4 = require("viem");
+var import_ens2 = require("viem/ens");
+var import_wagmi3 = require("wagmi");
+var import_jsx_runtime11 = require("react/jsx-runtime");
+function truncateAddress2(address) {
+  return `${address.slice(0, 6)}\u2026${address.slice(-4)}`;
+}
+function getIdenticonStyle2(seed) {
+  const hex = seed.replace(/^0x/i, "").padEnd(12, "0");
+  const hue1 = parseInt(hex.slice(0, 4), 16) % 360;
+  const hue2 = (hue1 + 60 + parseInt(hex.slice(4, 8), 16) % 120) % 360;
+  return {
+    background: `linear-gradient(135deg, hsl(${hue1} 70% 55%), hsl(${hue2} 70% 45%))`
+  };
+}
+function looksLikeEnsName(value) {
+  if (!value || value.startsWith("0x") || value.startsWith("0X")) return false;
+  if (/\s/.test(value)) return false;
+  const parts = value.split(".");
+  return parts.length >= 2 && parts.every((part) => part.length > 0);
+}
+function tryNormalizeEns(value) {
+  try {
+    return { normalized: (0, import_ens2.normalize)(value), invalid: false };
+  } catch {
+    return { normalized: void 0, invalid: true };
+  }
+}
+function AddressInput({
+  value,
+  defaultValue = "",
+  onChange,
+  onResolve,
+  ensChainId = 1,
+  enableEns = true,
+  strictChecksum = true,
+  disallowZeroAddress = false,
+  label,
+  placeholder = "0x\u2026 or name.eth",
+  disabled = false,
+  id,
+  name,
+  error: externalError,
+  className,
+  inputClassName
+}) {
+  const generatedId = React7.useId();
+  const inputId = id ?? generatedId;
+  const statusId = `${inputId}-status`;
+  const isControlled = value !== void 0;
+  const [internalValue, setInternalValue] = React7.useState(defaultValue);
+  const [avatarFailed, setAvatarFailed] = React7.useState(false);
+  const rawValue = isControlled ? value : internalValue;
+  const trimmed = rawValue.trim();
+  let directAddress = null;
+  let syncError = null;
+  let ensLookupName;
+  if (trimmed) {
+    if (trimmed.startsWith("0x") || trimmed.startsWith("0X")) {
+      if (!(0, import_viem4.isAddress)(trimmed, { strict: false })) {
+        syncError = "Invalid Ethereum address.";
+      } else if (strictChecksum && !(0, import_viem4.isAddress)(trimmed, { strict: true })) {
+        syncError = "Invalid address checksum.";
+      } else {
+        const checksummed = (0, import_viem4.getAddress)(trimmed);
+        if (disallowZeroAddress && checksummed === import_viem4.zeroAddress) {
+          syncError = "Zero address is not allowed.";
+        } else {
+          directAddress = checksummed;
+        }
+      }
+    } else if (looksLikeEnsName(trimmed)) {
+      if (!enableEns) {
+        syncError = "Invalid Ethereum address.";
+      } else {
+        const { normalized, invalid } = tryNormalizeEns(trimmed);
+        if (invalid || !normalized) {
+          syncError = "Invalid ENS name.";
+        } else {
+          ensLookupName = normalized;
+        }
+      }
+    } else {
+      syncError = "Enter a valid Ethereum address or ENS name.";
+    }
+  }
+  const ensAddressQuery = (0, import_wagmi3.useEnsAddress)({
+    name: ensLookupName,
+    chainId: ensChainId,
+    query: { enabled: Boolean(enableEns && ensLookupName) }
+  });
+  const reverseEnsQuery = (0, import_wagmi3.useEnsName)({
+    address: directAddress ?? void 0,
+    chainId: ensChainId,
+    query: { enabled: Boolean(enableEns && directAddress) }
+  });
+  let resolvedAddress = directAddress;
+  let asyncError = null;
+  if (ensLookupName) {
+    if (ensAddressQuery.isError) {
+      asyncError = "Could not resolve ENS name.";
+    } else if (ensAddressQuery.isSuccess) {
+      if (!ensAddressQuery.data) {
+        asyncError = "ENS name could not be resolved.";
+      } else {
+        const checksummed = (0, import_viem4.getAddress)(ensAddressQuery.data);
+        if (disallowZeroAddress && checksummed === import_viem4.zeroAddress) {
+          asyncError = "Zero address is not allowed.";
+        } else {
+          resolvedAddress = checksummed;
+        }
+      }
+    }
+  }
+  const resolvedEnsName = ensLookupName ? resolvedAddress ? ensLookupName : null : reverseEnsQuery.data ?? null;
+  const avatarQueryName = React7.useMemo(() => {
+    if (!enableEns || !resolvedEnsName) return void 0;
+    return tryNormalizeEns(resolvedEnsName).normalized;
+  }, [enableEns, resolvedEnsName]);
+  const ensAvatarQuery = (0, import_wagmi3.useEnsAvatar)({
+    name: avatarQueryName,
+    chainId: ensChainId,
+    query: { enabled: Boolean(avatarQueryName) }
+  });
+  const resolvedAvatar = ensAvatarQuery.data ?? null;
+  React7.useEffect(() => {
+    setAvatarFailed(false);
+  }, [resolvedAvatar]);
+  const isResolving = Boolean(
+    ensLookupName && (ensAddressQuery.isLoading || ensAddressQuery.isFetching) && !resolvedAddress && !asyncError
+  );
+  const displayError = externalError || syncError || asyncError;
+  const onChangeRef = React7.useRef(onChange);
+  onChangeRef.current = onChange;
+  const onResolveRef = React7.useRef(onResolve);
+  onResolveRef.current = onResolve;
+  const hasMountedRef = React7.useRef(false);
+  const lastEmittedChangeRef = React7.useRef("");
+  const lastEmittedResolveRef = React7.useRef("");
+  React7.useEffect(() => {
+    const changeKey = `${resolvedAddress ?? ""}|${rawValue}`;
+    const resolveKey = `${resolvedAddress ?? ""}|${resolvedEnsName ?? ""}|${resolvedAvatar ?? ""}|${trimmed}`;
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      lastEmittedChangeRef.current = changeKey;
+      if (resolvedAddress) {
+        lastEmittedResolveRef.current = resolveKey;
+        onResolveRef.current?.({
+          address: resolvedAddress,
+          ensName: resolvedEnsName,
+          ensAvatar: resolvedAvatar,
+          input: trimmed
+        });
+      }
+      return;
+    }
+    if (changeKey !== lastEmittedChangeRef.current) {
+      lastEmittedChangeRef.current = changeKey;
+      onChangeRef.current?.(resolvedAddress, rawValue);
+    }
+    if (resolveKey !== lastEmittedResolveRef.current) {
+      lastEmittedResolveRef.current = resolveKey;
+      onResolveRef.current?.({
+        address: resolvedAddress,
+        ensName: resolvedEnsName,
+        ensAvatar: resolvedAvatar,
+        input: trimmed
+      });
+    }
+  }, [resolvedAddress, resolvedEnsName, resolvedAvatar, rawValue, trimmed]);
+  const handleInputChange = (event) => {
+    const next = event.target.value;
+    if (!isControlled) {
+      setInternalValue(next);
+    }
+    if (isControlled) {
+      const nextTrimmed = next.trim();
+      let nextAddress = null;
+      if (nextTrimmed && (nextTrimmed.startsWith("0x") || nextTrimmed.startsWith("0X")) && (0, import_viem4.isAddress)(nextTrimmed, { strict: strictChecksum })) {
+        const checksummed = (0, import_viem4.getAddress)(nextTrimmed);
+        if (!disallowZeroAddress || checksummed !== import_viem4.zeroAddress) {
+          nextAddress = checksummed;
+        }
+      }
+      lastEmittedChangeRef.current = `${nextAddress ?? ""}|${next}`;
+      onChangeRef.current?.(nextAddress, next);
+    }
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: cn("flex flex-col gap-2", className), children: [
+    label && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("label", { htmlFor: inputId, className: "text-sm font-medium", children: label }),
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "relative flex items-center", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        Input,
+        {
+          id: inputId,
+          name,
+          value: rawValue,
+          onChange: handleInputChange,
+          placeholder,
+          disabled,
+          autoComplete: "off",
+          spellCheck: false,
+          "aria-invalid": Boolean(displayError),
+          "aria-describedby": displayError || isResolving || resolvedAddress ? statusId : void 0,
+          className: cn(
+            "pr-9 font-mono",
+            displayError && "border-red-500 focus-visible:ring-red-500",
+            inputClassName
+          )
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "pointer-events-none absolute right-3 flex items-center", children: isResolving ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        import_lucide_react3.Loader2,
+        {
+          className: "h-4 w-4 animate-spin text-muted-foreground",
+          "aria-hidden": true
+        }
+      ) : displayError ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(import_lucide_react3.AlertCircle, { className: "h-4 w-4 text-red-600", "aria-hidden": true }) : resolvedAddress ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(import_lucide_react3.Check, { className: "h-4 w-4 text-emerald-600", "aria-hidden": true }) : null })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { id: statusId, className: "text-sm empty:hidden", "aria-live": "polite", children: displayError ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { role: "alert", className: "text-red-600", children: displayError }) : isResolving ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "text-muted-foreground", children: "Resolving ENS name\u2026" }) : resolvedAddress ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "flex items-center gap-2 rounded-md border border-input bg-muted/40 px-2.5 py-1.5 text-xs", children: [
+      resolvedAvatar && !avatarFailed ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        "img",
+        {
+          src: resolvedAvatar,
+          alt: resolvedEnsName ?? resolvedAddress,
+          onError: () => setAvatarFailed(true),
+          className: "h-5 w-5 shrink-0 rounded-full object-cover"
+        }
+      ) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+        "span",
+        {
+          "aria-hidden": "true",
+          style: getIdenticonStyle2(resolvedAddress),
+          className: "h-5 w-5 shrink-0 rounded-full"
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "flex min-w-0 flex-col", children: [
+        resolvedEnsName && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "truncate font-medium text-foreground", children: resolvedEnsName }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+          "span",
+          {
+            className: "truncate font-mono text-muted-foreground",
+            title: resolvedAddress,
+            children: truncateAddress2(resolvedAddress)
+          }
+        )
+      ] })
+    ] }) : null })
+  ] });
+}
+
+// src/components/AllowanceTable.tsx
+var React8 = __toESM(require("react"));
+var import_wagmi4 = require("wagmi");
+var import_actions = require("wagmi/actions");
+var import_viem5 = require("viem");
+var import_jsx_runtime12 = require("react/jsx-runtime");
+var approveAbi = (0, import_viem5.parseAbi)([
+  "function approve(address spender, uint256 amount)"
+]);
+var unlimitedThreshold = import_viem5.maxUint256 / 2n;
+function getErrorMessage2(error) {
+  const { shortMessage, message } = error ?? {};
+  return shortMessage || message || "Something went wrong. Please try again.";
+}
+var shorten = (address) => `${address.slice(0, 6)}\u2026${address.slice(-4)}`;
+function AllowanceTable({ items, className }) {
+  const [rows, setRows] = React8.useState({});
+  const [capping, setCapping] = React8.useState();
+  const [capAmount, setCapAmount] = React8.useState("");
+  const config = (0, import_wagmi4.useConfig)();
+  const { address: account, chainId: walletChainId } = (0, import_wagmi4.useAccount)();
+  const currentChainId = (0, import_wagmi4.useChainId)();
+  const { switchChainAsync } = (0, import_wagmi4.useSwitchChain)();
+  const { writeContractAsync } = (0, import_wagmi4.useWriteContract)();
+  const resolved = items.map((item) => ({
+    ...item,
+    chainId: item.chainId ?? currentChainId
+  }));
+  const keyOf = (item) => `${item.chainId}:${item.token}:${item.spender}`;
+  const contracts = resolved.flatMap((item) => {
+    const base = { chainId: item.chainId, address: item.token, abi: import_viem5.erc20Abi };
+    return [
+      {
+        ...base,
+        functionName: "allowance",
+        args: [account, item.spender]
+      },
+      ...item.symbol === void 0 ? [{ ...base, functionName: "symbol" }] : [],
+      ...item.decimals === void 0 ? [{ ...base, functionName: "decimals" }] : []
+    ];
+  });
+  const reads = (0, import_wagmi4.useReadContracts)({
+    contracts,
+    query: { enabled: !!account && items.length > 0 }
+  });
+  let cursor = 0;
+  const entries = resolved.map((item) => {
+    const results = reads.data;
+    const next = () => results?.[cursor++];
+    const allowance = next();
+    const symbol = item.symbol === void 0 ? next() : void 0;
+    const decimals = item.decimals === void 0 ? next() : void 0;
+    return {
+      item,
+      key: keyOf(item),
+      allowance: allowance?.status === "success" ? allowance.result : void 0,
+      symbol: item.symbol ?? (symbol?.status === "success" ? symbol.result : ""),
+      decimals: item.decimals ?? (decimals?.status === "success" ? Number(decimals.result) : void 0),
+      failed: allowance?.status === "failure"
+    };
+  });
+  const setRow = (key, state) => setRows((rows2) => {
+    const { [key]: _, ...rest } = rows2;
+    return state ? { ...rest, [key]: state } : rest;
+  });
+  const sendApproval = async (item, key, value) => {
+    setRow(key, { status: "pending" });
+    try {
+      if (walletChainId !== item.chainId) {
+        await switchChainAsync({ chainId: item.chainId });
+      }
+      const hash = await writeContractAsync({
+        chainId: item.chainId,
+        address: item.token,
+        abi: approveAbi,
+        functionName: "approve",
+        args: [item.spender, value]
+      });
+      const receipt = await (0, import_actions.waitForTransactionReceipt)(config, {
+        chainId: item.chainId,
+        hash
+      });
+      if (receipt.status !== "success") {
+        throw new Error("The transaction failed.");
+      }
+      setRow(key, { status: "confirmed" });
+      await reads.refetch();
+    } catch (error) {
+      setRow(key, { status: "error", error: getErrorMessage2(error) });
+    }
+  };
+  if (!account) {
+    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: `text-sm text-muted-foreground ${className ?? ""}`.trim(), children: "Connect your wallet to see your token allowances." });
+  }
+  if (!items.length) {
+    return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: `text-sm text-muted-foreground ${className ?? ""}`.trim(), children: "No allowances to show." });
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("table", { className: "w-full text-sm", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { className: "border-b text-left", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { className: "p-2 font-medium", children: "Spender" }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { className: "p-2 font-medium", children: "Token" }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { className: "p-2 font-medium", children: "Allowance" }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { className: "p-2 font-medium", children: "Actions" })
+    ] }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("tbody", { children: entries.map(({ item, key, allowance, symbol, decimals, failed }) => {
+      const row = rows[key];
+      const isPending = row?.status === "pending";
+      const isCapping = capping === key;
+      const capValue = decimals === void 0 || !/^\d*\.?\d+$|^\d+\.?$/.test(capAmount.trim()) ? void 0 : (() => {
+        const [whole, fraction = ""] = capAmount.trim().split(".");
+        return fraction.length > decimals ? void 0 : (0, import_viem5.parseUnits)(
+          `${whole || "0"}.${fraction || "0"}`,
+          decimals
+        );
+      })();
+      return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { className: "border-b align-top", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "p-2", children: item.spenderName ?? shorten(item.spender) }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "p-2", children: symbol || shorten(item.token) }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "p-2", children: allowance === void 0 || decimals === void 0 ? failed ? "Unavailable" : "Loading\u2026" : allowance >= unlimitedThreshold ? "Unlimited" : (0, import_viem5.formatUnits)(allowance, decimals) }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("td", { className: "p-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex flex-wrap items-center gap-2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+              Button,
+              {
+                type: "button",
+                size: "sm",
+                variant: "outline",
+                onClick: () => sendApproval(item, key, 0n),
+                disabled: isPending || !allowance,
+                "aria-label": `Revoke ${item.spenderName ?? item.spender}`,
+                children: "Revoke"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+              Button,
+              {
+                type: "button",
+                size: "sm",
+                variant: "secondary",
+                onClick: () => {
+                  setCapping(isCapping ? void 0 : key);
+                  setCapAmount("");
+                },
+                disabled: isPending || decimals === void 0,
+                "aria-label": `Cap ${item.spenderName ?? item.spender}`,
+                children: "Cap"
+              }
+            ),
+            isCapping && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+                Input,
+                {
+                  className: "h-8 w-28",
+                  placeholder: "New cap",
+                  "aria-label": "New cap",
+                  inputMode: "decimal",
+                  autoComplete: "off",
+                  value: capAmount,
+                  onChange: (event) => setCapAmount(event.target.value)
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+                Button,
+                {
+                  type: "button",
+                  size: "sm",
+                  onClick: () => {
+                    if (capValue === void 0) return;
+                    setCapping(void 0);
+                    sendApproval(item, key, capValue);
+                  },
+                  disabled: isPending || capValue === void 0,
+                  children: "Set cap"
+                }
+              )
+            ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "text-xs empty:hidden", "aria-live": "polite", children: [
+            isPending && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "text-muted-foreground", children: "Waiting for confirmation\u2026" }),
+            row?.status === "confirmed" && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { children: "Confirmed." }),
+            row?.status === "error" && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "break-words text-red-600", children: row.error })
+          ] })
+        ] })
+      ] }, key);
+    }) })
+  ] }) });
+}
+
+// src/components/ApproveAndCallButton.tsx
+var React9 = __toESM(require("react"));
+var import_wagmi5 = require("wagmi");
+var import_actions2 = require("wagmi/actions");
+var import_viem6 = require("viem");
+var import_jsx_runtime13 = require("react/jsx-runtime");
+var approveAbi2 = (0, import_viem6.parseAbi)([
+  "function approve(address spender, uint256 amount)"
+]);
+var allowanceAbi = (0, import_viem6.parseAbi)([
+  "function allowance(address owner, address spender) view returns (uint256)"
+]);
+function getErrorMessage3(error) {
+  const { shortMessage, message } = error ?? {};
+  return shortMessage || message || "Something went wrong. Please try again.";
+}
+function ApproveAndCallButton({
+  token,
+  spender,
+  amount,
+  approvalAmount,
+  chainId: chainIdProp,
+  call,
+  onExecute,
+  onApproved,
+  onSuccess,
+  onError,
+  children = "Confirm",
+  approveLabel = "Approve",
+  disabled,
+  className
+}) {
+  const [step, setStep] = React9.useState("idle");
+  const [error, setError] = React9.useState("");
+  const config = (0, import_wagmi5.useConfig)();
+  const { address: account, chainId: walletChainId } = (0, import_wagmi5.useAccount)();
+  const currentChainId = (0, import_wagmi5.useChainId)();
+  const chainId = chainIdProp ?? currentChainId;
+  const { switchChainAsync } = (0, import_wagmi5.useSwitchChain)();
+  const { writeContractAsync } = (0, import_wagmi5.useWriteContract)();
+  const allowance = (0, import_wagmi5.useReadContract)({
+    chainId,
+    address: token,
+    abi: allowanceAbi,
+    functionName: "allowance",
+    args: account ? [account, spender] : void 0,
+    query: { enabled: !!account }
+  });
+  const needsApproval = allowance.data === void 0 || allowance.data < amount;
+  const isBusy = step !== "idle";
+  const handleClick = async () => {
+    if (!account) return;
+    setError("");
+    if (!call && !onExecute) {
+      setError("Nothing to run: provide either call or onExecute.");
+      return;
+    }
+    try {
+      if (walletChainId !== chainId) {
+        setStep("switching");
+        await switchChainAsync({ chainId });
+      }
+      const fresh = await allowance.refetch();
+      if (fresh.data === void 0 || fresh.data < amount) {
+        setStep("approving");
+        const value = approvalAmount !== void 0 && approvalAmount > amount ? approvalAmount : amount;
+        const approvalHash = await writeContractAsync({
+          chainId,
+          address: token,
+          abi: approveAbi2,
+          functionName: "approve",
+          args: [spender, value]
+        });
+        setStep("confirming");
+        const receipt = await (0, import_actions2.waitForTransactionReceipt)(config, {
+          chainId,
+          hash: approvalHash
+        });
+        if (receipt.status !== "success") {
+          throw new Error("The approval transaction failed.");
+        }
+        await allowance.refetch();
+        onApproved?.(approvalHash);
+      }
+      setStep("executing");
+      let hash;
+      if (call) {
+        hash = await writeContractAsync({
+          chainId,
+          ...call
+        });
+      } else {
+        await onExecute?.();
+      }
+      onSuccess?.(hash);
+    } catch (error2) {
+      setError(getErrorMessage3(error2));
+      onError?.(error2);
+    } finally {
+      setStep("idle");
+    }
+  };
+  const label = step === "switching" ? "Switching network\u2026" : step === "approving" ? "Approve in your wallet\u2026" : step === "confirming" ? "Confirming approval\u2026" : step === "executing" ? "Confirm in your wallet\u2026" : needsApproval ? approveLabel : children;
+  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "flex flex-col gap-2", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+      Button,
+      {
+        type: "button",
+        onClick: handleClick,
+        disabled: disabled || !account || isBusy || allowance.isLoading,
+        className,
+        children: label
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "text-sm empty:hidden", "aria-live": "polite", children: [
+      !account && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "text-muted-foreground", children: "Connect your wallet to continue." }),
+      error && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "break-words text-red-600", children: error })
+    ] })
+  ] });
+}
+
+// src/components/ChainGuard.tsx
+var React11 = __toESM(require("react"));
+var import_lucide_react5 = require("lucide-react");
+var import_wagmi7 = require("wagmi");
+
+// src/components/TxStatus.tsx
+var React10 = __toESM(require("react"));
+var import_lucide_react4 = require("lucide-react");
+var import_wagmi6 = require("wagmi");
+var import_jsx_runtime14 = require("react/jsx-runtime");
+function getWalletErrorMessage(error) {
+  if (!error) return "Something went wrong. Please try again.";
+  if (typeof error === "string") {
+    return error.trim() || "Something went wrong. Please try again.";
+  }
+  const err = error;
+  const cause = err.cause && typeof err.cause === "object" ? err.cause : void 0;
+  const code = err.code ?? cause?.code;
+  const name = err.name ?? cause?.name ?? "";
+  const combinedMessage = [
+    err.shortMessage,
+    err.message,
+    cause?.shortMessage,
+    cause?.message
+  ].filter(Boolean).join(" ");
+  if (code === 4001 || code === "ACTION_REJECTED" || name === "UserRejectedRequestError" || /user rejected|user denied|rejected the request/i.test(combinedMessage)) {
+    return "Request was rejected in your wallet.";
+  }
+  if (name === "InsufficientFundsError" || /insufficient funds/i.test(combinedMessage)) {
+    return "Insufficient funds for this transaction and gas fees.";
+  }
+  if (code === 4902 || name === "SwitchChainError" || /unrecognized chain|chain .* not added/i.test(combinedMessage)) {
+    return "The requested network is not available in your wallet.";
+  }
+  if (/nonce too low/i.test(combinedMessage)) {
+    return "Transaction nonce is too low. Please try again.";
+  }
+  if (/replacement transaction underpriced/i.test(combinedMessage)) {
+    return "Replacement transaction fee is too low.";
+  }
+  if (err.shortMessage) return err.shortMessage;
+  if (err.message) return err.message;
+  return "Something went wrong. Please try again.";
+}
+function formatShortHash(hash) {
+  if (hash.length <= 14) return hash;
+  return `${hash.slice(0, 8)}\u2026${hash.slice(-6)}`;
+}
+function TxStatus({
+  hash,
+  chainId,
+  confirmations,
+  explorerUrl: customExplorerUrl,
+  error: externalError,
+  pendingMessage = "Transaction pending. Waiting for confirmation\u2026",
+  confirmedMessage = "Transaction confirmed",
+  revertedMessage = "Transaction reverted",
+  onConfirmed,
+  onError,
+  className
+}) {
+  const currentChainId = (0, import_wagmi6.useChainId)();
+  const chains = (0, import_wagmi6.useChains)();
+  const resolvedChainId = chainId ?? currentChainId;
+  const receipt = (0, import_wagmi6.useWaitForTransactionReceipt)({
+    hash,
+    chainId,
+    confirmations,
+    // A reverted transaction is an error here, and retrying won't change that.
+    // Failed RPC requests are already retried by viem.
+    query: { retry: false }
+  });
+  const confirmedNotifiedRef = React10.useRef(void 0);
+  const errorNotifiedRef = React10.useRef(void 0);
+  const isRevertedReceipt = receipt.data?.status === "reverted";
+  const isConfirmed = Boolean(hash) && receipt.isSuccess && !isRevertedReceipt && Boolean(receipt.data);
+  const isFailed = Boolean(externalError) || isRevertedReceipt || Boolean(hash) && receipt.isError;
+  const isPending = Boolean(hash) && !isConfirmed && !isFailed;
+  React10.useEffect(() => {
+    if (isConfirmed && receipt.data && confirmedNotifiedRef.current !== receipt.data.transactionHash) {
+      confirmedNotifiedRef.current = receipt.data.transactionHash;
+      onConfirmed?.({
+        blockNumber: receipt.data.blockNumber,
+        gasUsed: receipt.data.gasUsed,
+        transactionHash: receipt.data.transactionHash,
+        status: receipt.data.status
+      });
+    }
+  }, [isConfirmed, receipt.data, onConfirmed]);
+  React10.useEffect(() => {
+    const activeError = receipt.error ?? (isRevertedReceipt ? new Error("Transaction reverted") : void 0);
+    if (activeError && errorNotifiedRef.current !== activeError) {
+      errorNotifiedRef.current = activeError;
+      onError?.(
+        activeError instanceof Error ? activeError : new Error(getWalletErrorMessage(activeError))
+      );
+    }
+  }, [receipt.error, isRevertedReceipt, onError]);
+  if (!hash && !externalError) {
+    return null;
+  }
+  const resolvedExplorerBase = customExplorerUrl ?? chains.find((c) => c.id === resolvedChainId)?.blockExplorers?.default.url;
+  const txExplorerHref = hash && resolvedExplorerBase ? `${resolvedExplorerBase.replace(/\/+$/, "")}/tx/${hash}` : void 0;
+  const errorDetail = externalError ? getWalletErrorMessage(externalError) : receipt.error ? getWalletErrorMessage(receipt.error) : void 0;
+  const variantClasses = isConfirmed ? "border-emerald-500/40 bg-emerald-500/5 text-foreground" : isFailed ? "border-red-500/40 bg-red-500/5 text-foreground" : "border-border bg-card text-card-foreground";
+  return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+    "div",
+    {
+      role: isFailed ? "alert" : "status",
+      "aria-live": "polite",
+      className: cn(
+        "flex flex-col gap-2 rounded-lg border p-4 text-sm shadow-sm",
+        variantClasses,
+        className
+      ),
+      children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "flex items-start gap-2.5", children: [
+        isPending && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+          import_lucide_react4.Loader2,
+          {
+            className: "mt-0.5 h-4 w-4 shrink-0 animate-spin text-muted-foreground",
+            "aria-hidden": true
+          }
+        ),
+        isConfirmed && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+          import_lucide_react4.CheckCircle2,
+          {
+            className: "mt-0.5 h-4 w-4 shrink-0 text-emerald-600",
+            "aria-hidden": true
+          }
+        ),
+        isFailed && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+          import_lucide_react4.XCircle,
+          {
+            className: "mt-0.5 h-4 w-4 shrink-0 text-red-600",
+            "aria-hidden": true
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "min-w-0 flex-1 space-y-1", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "font-medium leading-snug", children: isConfirmed ? confirmedMessage : isFailed ? externalError ? "Transaction failed" : revertedMessage : pendingMessage }),
+          isFailed && errorDetail && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "break-words text-xs text-red-600", children: errorDetail }),
+          isConfirmed && receipt.data && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("dl", { className: "flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "flex items-center gap-1", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dt", { children: "Block:" }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("dd", { className: "font-mono text-foreground", children: [
+                "#",
+                receipt.data.blockNumber.toString()
+              ] })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "flex items-center gap-1", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dt", { children: "Gas used:" }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dd", { className: "font-mono text-foreground", children: receipt.data.gasUsed.toLocaleString("en-US") })
+            ] })
+          ] }),
+          hash && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs text-muted-foreground", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "font-mono", title: hash, children: formatShortHash(hash) }),
+            txExplorerHref && /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+              "a",
+              {
+                href: txExplorerHref,
+                target: "_blank",
+                rel: "noopener noreferrer",
+                className: "inline-flex items-center gap-1 text-blue-500 underline underline-offset-2 hover:text-blue-600",
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: "View on explorer" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_lucide_react4.ExternalLink, { className: "h-3 w-3", "aria-hidden": true })
+                ]
+              }
+            )
+          ] })
+        ] })
+      ] })
+    }
+  );
+}
+
+// src/components/ChainGuard.tsx
+var import_jsx_runtime15 = require("react/jsx-runtime");
+function ChainGuard({
+  children,
+  chainId,
+  allowedChainIds,
+  requireConnection = true,
+  title,
+  description,
+  disconnectedFallback,
+  fallback,
+  onSwitchSuccess,
+  onSwitchError,
+  className
+}) {
+  const { address, isConnected, status, chainId: walletChainId } = (0, import_wagmi7.useAccount)();
+  const configChains = (0, import_wagmi7.useChains)();
+  const { switchChainAsync, isPending: isSwitchPending } = (0, import_wagmi7.useSwitchChain)();
+  const [switchingChainId, setSwitchingChainId] = React11.useState(
+    null
+  );
+  const [error, setError] = React11.useState("");
+  const walletConnected = Boolean(isConnected || address);
+  const effectiveAllowedIds = React11.useMemo(() => {
+    const explicit = [];
+    if (chainId !== void 0) explicit.push(chainId);
+    if (allowedChainIds) {
+      for (const id of allowedChainIds) {
+        if (!explicit.includes(id)) explicit.push(id);
+      }
+    }
+    if (explicit.length > 0) return explicit;
+    return configChains.map((c) => c.id);
+  }, [chainId, allowedChainIds, configChains]);
+  const targetChains = React11.useMemo(
+    () => effectiveAllowedIds.map((id) => {
+      const match = configChains.find((c) => c.id === id);
+      return { id, name: match?.name ?? `Chain ${id}` };
+    }),
+    [effectiveAllowedIds, configChains]
+  );
+  const isOnAllowedChain = walletChainId !== void 0 && effectiveAllowedIds.includes(walletChainId);
+  const isPending = isSwitchPending || switchingChainId !== null;
+  const handleSwitchChain = React11.useCallback(
+    async (targetId) => {
+      setError("");
+      setSwitchingChainId(targetId);
+      try {
+        await switchChainAsync({ chainId: targetId });
+        onSwitchSuccess?.(targetId);
+      } catch (err) {
+        const message = getWalletErrorMessage(err);
+        setError(message);
+        onSwitchError?.(err instanceof Error ? err : new Error(message));
+      } finally {
+        setSwitchingChainId(null);
+      }
+    },
+    [switchChainAsync, onSwitchSuccess, onSwitchError]
+  );
+  React11.useEffect(() => {
+    if (isOnAllowedChain) {
+      setError("");
+    }
+  }, [isOnAllowedChain]);
+  if (walletConnected && isOnAllowedChain) {
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_jsx_runtime15.Fragment, { children });
+  }
+  if (!walletConnected && !requireConnection) {
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_jsx_runtime15.Fragment, { children });
+  }
+  if (status === "reconnecting") {
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+      "div",
+      {
+        role: "status",
+        "aria-live": "polite",
+        className: cn(
+          "flex items-center gap-2 rounded-lg border bg-card p-4 text-sm text-muted-foreground shadow-sm",
+          className
+        ),
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_lucide_react5.Loader2, { className: "h-4 w-4 shrink-0 animate-spin", "aria-hidden": true }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: "Reconnecting wallet\u2026" })
+        ]
+      }
+    );
+  }
+  if (!walletConnected && disconnectedFallback !== void 0) {
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_jsx_runtime15.Fragment, { children: disconnectedFallback });
+  }
+  const fallbackState = {
+    isConnected: walletConnected,
+    currentChainId: walletChainId,
+    targetChains,
+    switchChain: handleSwitchChain,
+    isPending,
+    switchingChainId,
+    error
+  };
+  if (fallback !== void 0) {
+    return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_jsx_runtime15.Fragment, { children: typeof fallback === "function" ? fallback(fallbackState) : fallback });
+  }
+  const defaultTitle = !walletConnected ? "Connect your wallet" : "Wrong network";
+  const defaultDescription = !walletConnected ? "Connect your wallet to continue." : targetChains.length === 1 ? `Switch to ${targetChains[0].name} to continue.` : targetChains.length > 1 ? "Switch to a supported network to continue." : "No supported network is configured.";
+  return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+    "div",
+    {
+      role: "status",
+      "aria-live": "polite",
+      className: cn(
+        "flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground shadow-sm",
+        className
+      ),
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "flex items-start gap-2.5", children: [
+          !walletConnected ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+            import_lucide_react5.Wallet,
+            {
+              className: "mt-0.5 h-5 w-5 shrink-0 text-muted-foreground",
+              "aria-hidden": true
+            }
+          ) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+            import_lucide_react5.AlertTriangle,
+            {
+              className: "mt-0.5 h-5 w-5 shrink-0 text-amber-500",
+              "aria-hidden": true
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "space-y-1", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h3", { className: "text-sm font-semibold leading-none", children: title ?? defaultTitle }),
+            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "text-sm text-muted-foreground", children: description ?? defaultDescription })
+          ] })
+        ] }),
+        walletConnected && targetChains.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "flex flex-wrap gap-2", children: targetChains.map((target) => {
+          const isTargetSwitching = switchingChainId === target.id;
+          return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+            Button,
+            {
+              type: "button",
+              size: "sm",
+              onClick: () => handleSwitchChain(target.id),
+              disabled: isPending,
+              className: "gap-2",
+              children: [
+                isTargetSwitching && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_lucide_react5.Loader2, { className: "h-4 w-4 animate-spin", "aria-hidden": true }),
+                isTargetSwitching ? `Switching to ${target.name}\u2026` : `Switch to ${target.name}`
+              ]
+            },
+            target.id
+          );
+        }) }),
+        error && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { role: "alert", className: "break-words text-sm text-red-600", children: error })
+      ]
+    }
+  );
+}
+
+// src/components/CryptoCheckout.tsx
+var React12 = __toESM(require("react"));
+var import_wagmi8 = require("wagmi");
+var import_viem7 = require("viem");
+var import_jsx_runtime16 = require("react/jsx-runtime");
+var transferAbi2 = (0, import_viem7.parseAbi)(["function transfer(address to, uint256 amount)"]);
+var chainLogos2 = {
+  1: EthereumLogo,
+  10: OptimismLogo,
+  137: PolygonLogo,
+  8453: BaseLogo
+};
+var chainShadows2 = {
+  1: "shadow-gray-600",
+  10: "shadow-red-600",
+  137: "shadow-violet-600",
+  8453: "shadow-blue-600"
+};
+function getErrorMessage4(error) {
+  const { shortMessage, message } = error;
+  return shortMessage || message || "Something went wrong. Please try again.";
+}
+function formatPrice(price) {
+  if (price === void 0 || !Number.isFinite(price) || price <= 0) return;
+  const fixed = price.toFixed(18);
+  return /^\d+\.\d+$/.test(fixed) ? fixed : void 0;
+}
+function usdToTokenAmount(usd, price, decimals) {
+  const usdValue = parseAmount(usd, 18);
+  const priceString = formatPrice(price);
+  if (!usdValue || !priceString) return void 0;
+  const priceValue = (0, import_viem7.parseUnits)(priceString, 18);
+  if (priceValue <= 0n) return void 0;
+  const numerator = usdValue * 10n ** BigInt(decimals);
+  const value = (numerator + priceValue - 1n) / priceValue;
+  return value > 0n ? value : void 0;
+}
+function getPaymentUri({
+  recipient,
+  chainId,
+  currency,
+  amount
+}) {
+  return currency.address ? `ethereum:${currency.address}@${chainId}/transfer?address=${recipient}&uint256=${amount}` : `ethereum:${recipient}@${chainId}?value=${amount}`;
+}
+function CryptoCheckout({
+  recipient,
+  amount,
+  denomination = "token",
+  tokenPrices,
+  title = "Checkout",
+  description,
+  chains: chainIds,
+  currencies: offeredCurrencies = defaultCurrencies,
+  onSuccess,
+  onError,
+  trigger,
+  className
+}) {
+  const uriId = React12.useId();
+  const [currencyId, setCurrencyId] = React12.useState("");
+  const [isSending, setIsSending] = React12.useState(false);
+  const [error, setError] = React12.useState("");
+  const [copied, setCopied] = React12.useState(false);
+  const [payment, setPayment] = React12.useState();
+  const { address: account, chainId: walletChainId } = (0, import_wagmi8.useAccount)();
+  const currentChainId = (0, import_wagmi8.useChainId)();
+  const configChains = (0, import_wagmi8.useChains)();
+  const { switchChainAsync } = (0, import_wagmi8.useSwitchChain)();
+  const { sendTransactionAsync } = (0, import_wagmi8.useSendTransaction)();
+  const { writeContractAsync } = (0, import_wagmi8.useWriteContract)();
+  const receipt = (0, import_wagmi8.useWaitForTransactionReceipt)({
+    hash: payment?.hash,
+    chainId: payment?.chainId,
+    // A reverted transaction is an error here, and retrying won't change that.
+    // Failed RPC requests are already retried by viem.
+    query: { retry: false }
+  });
+  const isUsd = denomination === "usd";
+  const chains = chainIds ? chainIds.flatMap((id) => configChains.find((c) => c.id === id) ?? []) : configChains;
+  const chain = chains.find(({ id }) => id === currentChainId) ?? chains[0];
+  const getValue = (currency2) => isUsd ? usdToTokenAmount(amount, tokenPrices?.[currency2.symbol], currency2.decimals) : parseAmount(amount, currency2.decimals);
+  const currencies = (chain ? getChainCurrencies(chain, offeredCurrencies) : []).filter((currency2) => !isUsd || getValue(currency2) !== void 0);
+  const currency = currencies.length === 1 ? currencies[0] : currencies.find(({ id }) => id === currencyId);
+  const value = currency && getValue(currency);
+  const isRecipientValid = (0, import_viem7.isAddress)(recipient) && recipient !== import_viem7.zeroAddress;
+  const isAmountValid = isUsd ? parseAmount(amount, 18) !== void 0 : parseAmount(amount, 255) !== void 0;
+  const paymentUri = isRecipientValid && chain && currency && value ? getPaymentUri({ recipient, chainId: chain.id, currency, amount: value }) : void 0;
+  const explorerUrl = configChains.find(({ id }) => id === payment?.chainId)?.blockExplorers?.default.url;
+  const isPaid = Boolean(payment) && !receipt.isError;
+  const priceLabel = isUsd ? `$${amount}` : currency ? `${amount} ${currency.symbol}` : amount;
+  let hint = "";
+  if (!isRecipientValid) {
+    hint = "Checkout is unavailable: the recipient address is not valid.";
+  } else if (!isAmountValid) {
+    hint = "Checkout is unavailable: the payment amount is not valid.";
+  } else if (!currencies.length) {
+    hint = chain ? `There are no currencies to pay with on ${chain.name}.` : "Checkout is unavailable: no supported chain is configured.";
+  } else if (currency && !value) {
+    hint = `${currency.symbol} can't represent this amount exactly.`;
+  } else if (!account) {
+    hint = "Connect your wallet to pay.";
+  }
+  const onSuccessRef = React12.useRef(onSuccess);
+  onSuccessRef.current = onSuccess;
+  const onErrorRef = React12.useRef(onError);
+  onErrorRef.current = onError;
+  const reportedHash = React12.useRef(void 0);
+  React12.useEffect(() => {
+    if (!payment || reportedHash.current === payment.hash) return;
+    if (receipt.isSuccess) {
+      reportedHash.current = payment.hash;
+      onSuccessRef.current?.(payment);
+    } else if (receipt.isError) {
+      reportedHash.current = payment.hash;
+      onErrorRef.current?.(receipt.error);
+    }
+  }, [payment, receipt.isSuccess, receipt.isError, receipt.error]);
+  React12.useEffect(() => {
+    if (!copied) return;
+    const timeout = setTimeout(() => setCopied(false), 2e3);
+    return () => clearTimeout(timeout);
+  }, [copied]);
+  const handleCopy = async () => {
+    if (!paymentUri) return;
+    setError("");
+    try {
+      await navigator.clipboard.writeText(paymentUri);
+      setCopied(true);
+    } catch {
+      setError("Could not copy the payment link. Copy it manually instead.");
+    }
+  };
+  const handleSwitchChain = async (id) => {
+    setError("");
+    try {
+      await switchChainAsync({ chainId: id });
+    } catch (error2) {
+      setError(getErrorMessage4(error2));
+    }
+  };
+  const handlePay = async () => {
+    if (!isRecipientValid || !chain || !currency || !value || isPaid) return;
+    const chainId = chain.id;
+    setError("");
+    setPayment(void 0);
+    setIsSending(true);
+    try {
+      if (walletChainId !== chainId) await switchChainAsync({ chainId });
+      const hash = currency.address ? await writeContractAsync({
+        chainId,
+        address: currency.address,
+        abi: transferAbi2,
+        functionName: "transfer",
+        args: [recipient, value]
+      }) : await sendTransactionAsync({ chainId, to: recipient, value });
+      setPayment({ hash, chainId, currency, amount: value });
+    } catch (error2) {
+      setError(getErrorMessage4(error2));
+      onErrorRef.current?.(error2);
+    } finally {
+      setIsSending(false);
+    }
+  };
+  const isBusy = isSending || isPaid;
+  return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(Drawer, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(DrawerTrigger, { asChild: true, children: trigger ?? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+      Button,
+      {
+        type: "button",
+        size: "sm",
+        className: cn("flex items-center gap-2", className),
+        children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { children: "Pay with crypto" })
+      }
+    ) }),
+    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(DrawerContent, { className: "max-h-[90dvh]", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "mx-auto w-full max-w-sm overflow-y-auto", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(DrawerHeader, { className: "space-y-4", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(DrawerTitle, { children: title }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(DrawerDescription, { asChild: true, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { children: description ?? (isUsd ? `Total: ${priceLabel}` : `Amount due: ${priceLabel}`) }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "flex flex-col gap-6 p-4", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("h3", { className: "text-lg font-semibold", children: "Select Chain" }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "flex flex-wrap gap-2", children: chains.map(({ id, name }) => {
+          const Logo = chainLogos2[id];
+          const isSelected = id === chain?.id;
+          return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
+            Button,
+            {
+              type: "button",
+              onClick: () => handleSwitchChain(id),
+              disabled: isBusy,
+              size: "sm",
+              "aria-pressed": isSelected,
+              className: cn(
+                "h-8 gap-2 border",
+                isSelected && "border-primary bg-accent shadow-md",
+                isSelected && chainShadows2[id]
+              ),
+              variant: isSelected ? "outline" : "secondary",
+              children: [
+                Logo && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Logo, { className: "h-5 w-5", "aria-hidden": true }),
+                name
+              ]
+            },
+            id
+          );
+        }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
+          Select,
+          {
+            value: currency?.id ?? "",
+            onValueChange: setCurrencyId,
+            disabled: isBusy,
+            children: [
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SelectTrigger, { className: "w-full", "aria-label": "Currency", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SelectValue, { placeholder: "Currency" }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SelectContent, { children: currencies.map(({ id, name, symbol }) => /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(SelectItem, { value: id, children: [
+                name,
+                " (",
+                symbol,
+                ")"
+              ] }, id)) })
+            ]
+          }
+        ),
+        currency && value && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "flex flex-col gap-1 rounded-md border p-3", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "text-sm text-muted-foreground", children: "You pay" }),
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
+            "span",
+            {
+              className: "text-2xl font-semibold",
+              "data-testid": "checkout-amount",
+              children: [
+                (0, import_viem7.formatUnits)(value, currency.decimals),
+                " ",
+                currency.symbol
+              ]
+            }
+          ),
+          isUsd && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "text-sm text-muted-foreground", children: [
+            "\u2248 ",
+            priceLabel,
+            " USD"
+          ] })
+        ] }),
+        paymentUri && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "flex flex-col gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("label", { htmlFor: uriId, className: "text-sm font-medium", children: "Payment link" }),
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "flex gap-2", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+              "input",
+              {
+                id: uriId,
+                readOnly: true,
+                value: paymentUri,
+                onFocus: (event) => event.target.select(),
+                className: "flex h-10 w-full min-w-0 rounded-md border border-input bg-muted px-3 py-2 font-mono text-xs ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+              Button,
+              {
+                type: "button",
+                variant: "outline",
+                onClick: handleCopy,
+                className: "shrink-0",
+                children: copied ? "Copied!" : "Copy"
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "text-xs text-muted-foreground", children: "Open it in a wallet app to pay from another device." })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "text-sm empty:hidden", "aria-live": "polite", children: [
+          hint && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "text-muted-foreground", children: hint }),
+          error && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "break-words text-red-600", children: error }),
+          payment && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("p", { children: [
+            receipt.isSuccess ? "Payment confirmed. Thank you!" : receipt.isError ? "Your payment failed or could not be confirmed." : "Payment sent. Waiting for confirmation\u2026",
+            " ",
+            explorerUrl && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+              "a",
+              {
+                href: `${explorerUrl}/tx/${payment.hash}`,
+                target: "_blank",
+                rel: "noopener noreferrer",
+                className: "text-blue-500 underline",
+                children: "View transaction"
+              }
+            )
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(DrawerFooter, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+          Button,
+          {
+            type: "button",
+            onClick: handlePay,
+            disabled: !isRecipientValid || !account || !value || isBusy,
+            children: isSending ? "Confirm in your wallet\u2026" : receipt.isSuccess ? "Paid" : isPaid ? "Confirming\u2026" : currency && value ? `Pay ${(0, import_viem7.formatUnits)(value, currency.decimals)} ${currency.symbol}` : "Pay"
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(DrawerClose, { asChild: true, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Button, { type: "button", variant: "outline", children: payment ? "Close" : "Cancel" }) })
+      ] })
+    ] }) })
+  ] });
+}
+
+// src/components/GasFeePreview.tsx
+var import_lucide_react6 = require("lucide-react");
+var import_wagmi9 = require("wagmi");
+var import_viem8 = require("viem");
+var import_jsx_runtime17 = require("react/jsx-runtime");
+function formatNativeFee(wei, decimals, symbol) {
+  if (wei === 0n) return `0 ${symbol}`;
+  const raw = (0, import_viem8.formatUnits)(wei, decimals);
+  const numeric = Number(raw);
+  if (!Number.isFinite(numeric)) return `${raw} ${symbol}`;
+  if (numeric > 0 && numeric < 1e-6) {
+    return `< 0.000001 ${symbol}`;
+  }
+  const fixed = numeric.toFixed(6).replace(/\.?0+$/, "");
+  return `${fixed} ${symbol}`;
+}
+function formatUsdFee(wei, decimals, usdPrice) {
+  const nativeAmount = Number((0, import_viem8.formatUnits)(wei, decimals));
+  const usd = nativeAmount * usdPrice;
+  if (!Number.isFinite(usd) || usd < 0) return "";
+  if (usd > 0 && usd < 0.01) return "< $0.01";
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(usd);
+}
+function GasFeePreview({
+  to,
+  data,
+  value,
+  chainId,
+  account: accountOverride,
+  nativeTokenUsdPrice,
+  enabled = true,
+  label = "Estimated network fee",
+  showGasUnits = false,
+  showRefresh = true,
+  className
+}) {
+  const { address: connectedAccount } = (0, import_wagmi9.useAccount)();
+  const currentChainId = (0, import_wagmi9.useChainId)();
+  const chains = (0, import_wagmi9.useChains)();
+  const resolvedChainId = chainId ?? currentChainId;
+  const resolvedAccount = accountOverride ?? connectedAccount;
+  const hasRequest = enabled && Boolean(to || data);
+  const isQueryEnabled = hasRequest && Boolean(resolvedAccount);
+  const gasEstimate = (0, import_wagmi9.useEstimateGas)({
+    to,
+    data,
+    value,
+    chainId: resolvedChainId,
+    account: resolvedAccount,
+    query: {
+      enabled: isQueryEnabled,
+      retry: false
+    }
+  });
+  const feeEstimate = (0, import_wagmi9.useEstimateFeesPerGas)({
+    chainId: resolvedChainId,
+    query: {
+      enabled: isQueryEnabled,
+      retry: false
+    }
+  });
+  const isEip1559Unsupported = feeEstimate.isError && (feeEstimate.error?.name === "Eip1559FeesNotSupportedError" || /eip-1559/i.test(feeEstimate.error?.message ?? ""));
+  const legacyFeeEstimate = (0, import_wagmi9.useEstimateFeesPerGas)({
+    chainId: resolvedChainId,
+    type: "legacy",
+    query: {
+      enabled: isQueryEnabled && isEip1559Unsupported,
+      retry: false
+    }
+  });
+  if (!hasRequest) {
+    return null;
+  }
+  const chain = chains.find((c) => c.id === resolvedChainId);
+  const symbol = chain?.nativeCurrency.symbol ?? "ETH";
+  const decimals = chain?.nativeCurrency.decimals ?? 18;
+  const gasUnits = gasEstimate.data;
+  const feePerGas = feeEstimate.data?.maxFeePerGas ?? feeEstimate.data?.gasPrice ?? legacyFeeEstimate.data?.gasPrice;
+  const totalFeeWei = gasUnits !== void 0 && feePerGas !== void 0 ? gasUnits * feePerGas : void 0;
+  const isLoading = totalFeeWei === void 0 && (gasEstimate.isLoading || feeEstimate.isLoading || isEip1559Unsupported && legacyFeeEstimate.isLoading);
+  const isRefreshing = gasEstimate.isFetching || feeEstimate.isFetching || legacyFeeEstimate.isFetching;
+  const activeError = gasEstimate.error ?? (isEip1559Unsupported ? legacyFeeEstimate.error : feeEstimate.error);
+  const isError = !isLoading && Boolean(activeError);
+  const showUsd = totalFeeWei !== void 0 && nativeTokenUsdPrice !== void 0 && Number.isFinite(nativeTokenUsdPrice) && nativeTokenUsdPrice > 0;
+  const handleRefresh = () => {
+    void gasEstimate.refetch();
+    void feeEstimate.refetch();
+    if (isEip1559Unsupported) {
+      void legacyFeeEstimate.refetch();
+    }
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(
+    "div",
+    {
+      role: isError ? "alert" : "status",
+      "aria-live": "polite",
+      className: cn(
+        "flex flex-col gap-1.5 rounded-lg border bg-card px-3.5 py-2.5 text-sm text-card-foreground shadow-sm",
+        className
+      ),
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "flex items-center justify-between gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "flex items-center gap-1.5 text-muted-foreground", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_lucide_react6.Fuel, { className: "h-4 w-4 shrink-0", "aria-hidden": true }),
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: label })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "flex items-center gap-1.5", children: [
+            !resolvedAccount && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "text-xs text-muted-foreground", children: "Connect wallet to estimate" }),
+            resolvedAccount && isLoading && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "inline-flex items-center gap-1.5 text-xs text-muted-foreground", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_lucide_react6.Loader2, { className: "h-3.5 w-3.5 animate-spin", "aria-hidden": true }),
+              /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { children: "Estimating\u2026" })
+            ] }),
+            resolvedAccount && !isLoading && !isError && totalFeeWei !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "flex items-baseline gap-1.5 font-medium", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "font-mono", children: formatNativeFee(totalFeeWei, decimals, symbol) }),
+              showUsd && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "text-xs font-normal text-muted-foreground", children: [
+                "(~",
+                formatUsdFee(totalFeeWei, decimals, nativeTokenUsdPrice),
+                ")"
+              ] })
+            ] }),
+            showRefresh && resolvedAccount && /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+              Button,
+              {
+                type: "button",
+                variant: "ghost",
+                size: "icon",
+                onClick: handleRefresh,
+                disabled: isRefreshing,
+                "aria-label": "Refresh gas estimate",
+                className: "h-7 w-7",
+                children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+                  import_lucide_react6.RefreshCw,
+                  {
+                    className: cn("h-3.5 w-3.5", isRefreshing && "animate-spin"),
+                    "aria-hidden": true
+                  }
+                )
+              }
+            )
+          ] })
+        ] }),
+        !isLoading && !isError && showGasUnits && gasUnits !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("p", { className: "text-xs text-muted-foreground", children: [
+          "Gas limit: ",
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "font-mono", children: gasUnits.toLocaleString("en-US") }),
+          " gas"
+        ] }),
+        isError && activeError && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "flex items-start gap-1.5 text-xs text-red-600", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_lucide_react6.AlertCircle, { className: "mt-0.5 h-3.5 w-3.5 shrink-0", "aria-hidden": true }),
+          /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("p", { className: "break-words", children: [
+            "Unable to estimate fee: ",
+            getWalletErrorMessage(activeError)
+          ] })
+        ] })
+      ]
+    }
+  );
+}
+
+// src/components/SiweButton.tsx
+var React13 = __toESM(require("react"));
+var import_lucide_react7 = require("lucide-react");
+var import_viem9 = require("viem");
+var import_wagmi10 = require("wagmi");
+var import_jsx_runtime18 = require("react/jsx-runtime");
+function toIsoTimestamp(value) {
+  return value instanceof Date ? value.toISOString() : value;
+}
+function getErrorMessage5(error) {
+  if (error && typeof error === "object") {
+    const { shortMessage, message } = error;
+    if (shortMessage) return shortMessage;
+    if (message) return message;
+  }
+  return "Something went wrong. Please try again.";
+}
+function truncateAddress3(address) {
+  return `${address.slice(0, 6)}\u2026${address.slice(-4)}`;
+}
+function formatSiweMessage(params) {
+  const {
+    scheme,
+    domain,
+    address,
+    statement,
+    uri,
+    version = "1",
+    chainId,
+    nonce,
+    issuedAt = /* @__PURE__ */ new Date(),
+    expirationTime,
+    notBefore,
+    requestId,
+    resources
+  } = params;
+  if (!domain || !domain.trim()) {
+    throw new Error("SIWE domain is required.");
+  }
+  if (!(0, import_viem9.isAddress)(address, { strict: false })) {
+    throw new Error("SIWE address must be a valid Ethereum address.");
+  }
+  if (!uri || !uri.trim()) {
+    throw new Error("SIWE uri is required.");
+  }
+  if (!Number.isInteger(chainId) || chainId <= 0) {
+    throw new Error("SIWE chainId must be a positive integer.");
+  }
+  if (!/^[a-zA-Z0-9]{8,}$/.test(nonce)) {
+    throw new Error(
+      "SIWE nonce must be at least 8 alphanumeric characters."
+    );
+  }
+  if (statement !== void 0 && /[\r\n]/.test(statement)) {
+    throw new Error("SIWE statement must not contain newlines.");
+  }
+  const checksummedAddress = (0, import_viem9.getAddress)(address);
+  const headerPrefix = scheme ? `${scheme}://${domain}` : domain;
+  const header = `${headerPrefix} wants you to sign in with your Ethereum account:
+${checksummedAddress}`;
+  const bodyLines = [
+    `URI: ${uri}`,
+    `Version: ${version}`,
+    `Chain ID: ${chainId}`,
+    `Nonce: ${nonce}`,
+    `Issued At: ${toIsoTimestamp(issuedAt)}`
+  ];
+  if (expirationTime !== void 0) {
+    bodyLines.push(`Expiration Time: ${toIsoTimestamp(expirationTime)}`);
+  }
+  if (notBefore !== void 0) {
+    bodyLines.push(`Not Before: ${toIsoTimestamp(notBefore)}`);
+  }
+  if (requestId !== void 0) {
+    bodyLines.push(`Request ID: ${requestId}`);
+  }
+  if (resources && resources.length > 0) {
+    bodyLines.push("Resources:");
+    for (const resource of resources) {
+      bodyLines.push(`- ${resource}`);
+    }
+  }
+  const statementSection = statement ? `
+
+${statement}
+
+` : "\n\n\n";
+  return `${header}${statementSection}${bodyLines.join("\n")}`;
+}
+function SiweButton({
+  getNonce,
+  nonce,
+  verify,
+  domain,
+  uri,
+  scheme,
+  statement,
+  chainId,
+  expirationTime,
+  notBefore,
+  requestId,
+  resources,
+  signedIn: controlledSignedIn,
+  onSignIn,
+  onSignOut,
+  onError,
+  signInLabel = "Sign in with Ethereum",
+  signOutLabel = "Sign out",
+  disconnectedLabel = "Connect wallet to sign in",
+  variant = "default",
+  size = "default",
+  disabled = false,
+  className,
+  buttonClassName
+}) {
+  const { address, isConnected, chainId: walletChainId } = (0, import_wagmi10.useAccount)();
+  const currentChainId = (0, import_wagmi10.useChainId)();
+  const { signMessageAsync } = (0, import_wagmi10.useSignMessage)();
+  const [internalSignedIn, setInternalSignedIn] = React13.useState(false);
+  const [signedInAddress, setSignedInAddress] = React13.useState(
+    null
+  );
+  const [isBusy, setIsBusy] = React13.useState(false);
+  const [error, setError] = React13.useState("");
+  const isControlled = controlledSignedIn !== void 0;
+  const isSignedIn = isControlled ? controlledSignedIn : internalSignedIn;
+  React13.useEffect(() => {
+    if (isControlled) return;
+    if (!isConnected || !address || signedInAddress && address.toLowerCase() !== signedInAddress.toLowerCase()) {
+      setInternalSignedIn(false);
+      setSignedInAddress(null);
+    }
+  }, [address, isConnected, isControlled, signedInAddress]);
+  const handleSignIn = async () => {
+    if (!address || !isConnected || isBusy) return;
+    setError("");
+    setIsBusy(true);
+    try {
+      const resolvedNonce = getNonce ? await getNonce() : nonce;
+      if (!resolvedNonce) {
+        throw new Error("A nonce or getNonce callback is required.");
+      }
+      const resolvedDomain = domain ?? (typeof window !== "undefined" && window.location.host ? window.location.host : "localhost");
+      const resolvedUri = uri ?? (typeof window !== "undefined" && window.location.origin ? window.location.origin : "https://localhost");
+      const resolvedChainId = chainId ?? walletChainId ?? currentChainId ?? 1;
+      const checksummedAddress = (0, import_viem9.getAddress)(address);
+      const message = formatSiweMessage({
+        scheme,
+        domain: resolvedDomain,
+        address: checksummedAddress,
+        statement,
+        uri: resolvedUri,
+        chainId: resolvedChainId,
+        nonce: resolvedNonce,
+        expirationTime,
+        notBefore,
+        requestId,
+        resources
+      });
+      const signature = await signMessageAsync({ message });
+      const result = {
+        message,
+        signature,
+        address: checksummedAddress
+      };
+      const verified = await verify(result);
+      if (verified === false) {
+        throw new Error("Signature verification failed.");
+      }
+      if (!isControlled) {
+        setInternalSignedIn(true);
+        setSignedInAddress(checksummedAddress);
+      }
+      onSignIn?.(result);
+    } catch (err) {
+      const message = getErrorMessage5(err);
+      setError(message);
+      onError?.(err instanceof Error ? err : new Error(message));
+    } finally {
+      setIsBusy(false);
+    }
+  };
+  const handleSignOut = async () => {
+    if (isBusy) return;
+    setError("");
+    setIsBusy(true);
+    try {
+      await onSignOut?.();
+      if (!isControlled) {
+        setInternalSignedIn(false);
+        setSignedInAddress(null);
+      }
+    } catch (err) {
+      const message = getErrorMessage5(err);
+      setError(message);
+      onError?.(err instanceof Error ? err : new Error(message));
+    } finally {
+      setIsBusy(false);
+    }
+  };
+  if (!isConnected || !address) {
+    return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: cn("inline-flex flex-col gap-1.5", className), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+      Button,
+      {
+        type: "button",
+        variant,
+        size,
+        disabled: true,
+        className: buttonClassName,
+        children: disconnectedLabel
+      }
+    ) });
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: cn("inline-flex flex-col gap-1.5", className), children: [
+    isSignedIn ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "inline-flex items-center gap-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(import_lucide_react7.ShieldCheck, { className: "h-4 w-4", "aria-hidden": true }),
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "font-mono", title: (0, import_viem9.getAddress)(address), children: truncateAddress3((0, import_viem9.getAddress)(address)) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+        Button,
+        {
+          type: "button",
+          variant: "outline",
+          size,
+          onClick: handleSignOut,
+          disabled: disabled || isBusy,
+          className: cn("gap-1.5", buttonClassName),
+          children: [
+            isBusy ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(import_lucide_react7.Loader2, { className: "h-4 w-4 animate-spin", "aria-hidden": true }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(import_lucide_react7.LogOut, { className: "h-4 w-4", "aria-hidden": true }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: signOutLabel })
+          ]
+        }
+      )
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+      Button,
+      {
+        type: "button",
+        variant,
+        size,
+        onClick: handleSignIn,
+        disabled: disabled || isBusy,
+        className: cn("gap-2", buttonClassName),
+        children: [
+          isBusy && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(import_lucide_react7.Loader2, { className: "h-4 w-4 animate-spin", "aria-hidden": true }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: isBusy ? "Signing in\u2026" : signInLabel })
+        ]
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "text-sm empty:hidden", "aria-live": "polite", children: error && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { role: "alert", className: "break-words text-red-600", children: error }) })
+  ] });
+}
+
+// src/components/SplitPaymentDrawer.tsx
+var React14 = __toESM(require("react"));
+var import_wagmi11 = require("wagmi");
+var import_actions3 = require("wagmi/actions");
+var import_viem10 = require("viem");
+var import_jsx_runtime19 = require("react/jsx-runtime");
+var transferAbi3 = (0, import_viem10.parseAbi)(["function transfer(address to, uint256 amount)"]);
+var chainLogos3 = {
+  1: EthereumLogo,
+  10: OptimismLogo,
+  137: PolygonLogo,
+  8453: BaseLogo
+};
+var chainShadows3 = {
+  1: "shadow-gray-600",
+  10: "shadow-red-600",
+  137: "shadow-violet-600",
+  8453: "shadow-blue-600"
+};
+function getErrorMessage6(error) {
+  const { shortMessage, message } = error;
+  return shortMessage || message || "Something went wrong. Please try again.";
+}
+var TOTAL_BPS = 1e4;
+function getSplitBps(recipients, shareUnit = "percent") {
+  if (!recipients.length) return { error: "Add at least one recipient." };
+  const bps = [];
+  for (const [index, { address, share }] of recipients.entries()) {
+    const name = `Recipient ${index + 1}`;
+    if (!(0, import_viem10.isAddress)(address) || address === import_viem10.zeroAddress) {
+      return { error: `${name} has an invalid address.` };
+    }
+    const value = shareUnit === "percent" ? share * 100 : share;
+    const rounded = Math.round(value);
+    if (!Number.isFinite(value) || Math.abs(value - rounded) > 1e-6) {
+      return {
+        error: shareUnit === "percent" ? `${name}'s share can have at most 2 decimal places.` : `${name}'s share has to be a whole number of basis points.`
+      };
+    }
+    if (rounded <= 0) return { error: `${name}'s share has to be above 0.` };
+    bps.push(rounded);
+  }
+  const sum = bps.reduce((a, b) => a + b, 0);
+  if (sum !== TOTAL_BPS) {
+    return {
+      error: `Shares have to add up to 100%, not ${formatBps(sum)}.`
+    };
+  }
+  return { bps };
+}
+function splitAmount(total, bps) {
+  const amounts = bps.map(
+    (share) => total * BigInt(share) / BigInt(TOTAL_BPS)
+  );
+  const rest = total - amounts.reduce((a, b) => a + b, 0n);
+  if (amounts.length) amounts[amounts.length - 1] += rest;
+  return amounts;
+}
+function formatBps(bps) {
+  return `${bps / 100}%`;
+}
+function shortenAddress(address) {
+  return `${address.slice(0, 6)}\u2026${address.slice(-4)}`;
+}
+var statusLabels = {
+  idle: "",
+  signing: "Confirm in your wallet\u2026",
+  pending: "Pending\u2026",
+  confirmed: "Confirmed",
+  failed: "Failed"
+};
+var statusClasses = {
+  idle: "",
+  signing: "text-muted-foreground",
+  pending: "text-muted-foreground",
+  confirmed: "text-green-600",
+  failed: "text-red-600"
+};
+function SplitPaymentDrawer({
+  recipients,
+  shareUnit = "percent",
+  amount: fixedAmount,
+  title = "Split payment",
+  description = "Send one payment, split between several recipients.",
+  chains: chainIds,
+  currencies: offeredCurrencies = defaultCurrencies,
+  onSuccess,
+  trigger,
+  className
+}) {
+  const amountId = React14.useId();
+  const [enteredAmount, setEnteredAmount] = React14.useState("");
+  const [currencyId, setCurrencyId] = React14.useState("");
+  const [isSending, setIsSending] = React14.useState(false);
+  const [error, setError] = React14.useState("");
+  const [run, setRun] = React14.useState();
+  const [transfers, setTransfers] = React14.useState([]);
+  const config = (0, import_wagmi11.useConfig)();
+  const { address: account, chainId: walletChainId } = (0, import_wagmi11.useAccount)();
+  const currentChainId = (0, import_wagmi11.useChainId)();
+  const configChains = (0, import_wagmi11.useChains)();
+  const { switchChainAsync } = (0, import_wagmi11.useSwitchChain)();
+  const { sendTransactionAsync } = (0, import_wagmi11.useSendTransaction)();
+  const { writeContractAsync } = (0, import_wagmi11.useWriteContract)();
+  const amount = fixedAmount ?? enteredAmount;
+  const split = getSplitBps(recipients, shareUnit);
+  const chains = chainIds ? chainIds.flatMap((id) => configChains.find((c) => c.id === id) ?? []) : configChains;
+  const chain = chains.find(({ id }) => id === currentChainId) ?? chains[0];
+  const currencies = chain ? getChainCurrencies(chain, offeredCurrencies) : [];
+  const currency = currencies.length === 1 ? currencies[0] : currencies.find(({ id }) => id === currencyId);
+  const total = currency && parseAmount(amount, currency.decimals);
+  const amounts = run?.amounts ?? (total && split.bps ? splitAmount(total, split.bps) : []);
+  const isTooSmall = amounts.some((value) => value === 0n);
+  const getStatus = (index) => transfers[index]?.status ?? "idle";
+  const toSend = recipients.flatMap(
+    (_, index) => ["idle", "failed"].includes(getStatus(index)) ? [index] : []
+  );
+  const isDone = Boolean(run) && !toSend.length;
+  const allConfirmed = Boolean(run) && recipients.every((_, index) => getStatus(index) === "confirmed");
+  const hasFailed = recipients.some((_, index) => getStatus(index) === "failed");
+  const shown = run ?? (currency && total ? { currency, total } : void 0);
+  const explorerUrl = configChains.find(({ id }) => id === run?.chainId)?.blockExplorers?.default.url;
+  let hint = "";
+  if (split.error) {
+    hint = `Split payments are unavailable: ${split.error}`;
+  } else if (!currencies.length) {
+    hint = chain ? `There are no currencies to send on ${chain.name}.` : "Split payments are unavailable: no supported chain is configured.";
+  } else if (!account) {
+    hint = "Connect your wallet to send the payment.";
+  } else if (amount && currency && !total) {
+    hint = fixedAmount ? `${currency.symbol} can't represent the amount ${fixedAmount} exactly.` : `Enter an amount above 0 with at most ${currency.decimals} decimal places.`;
+  } else if (!run && isTooSmall) {
+    hint = "The amount is too small to split between every recipient.";
+  }
+  const onSuccessRef = React14.useRef(onSuccess);
+  onSuccessRef.current = onSuccess;
+  const reported = React14.useRef(void 0);
+  React14.useEffect(() => {
+    if (!run || !allConfirmed || reported.current === run) return;
+    reported.current = run;
+    onSuccessRef.current?.({
+      chainId: run.chainId,
+      currency: run.currency,
+      total: run.total,
+      transfers: recipients.map(({ address }, index) => ({
+        address,
+        amount: run.amounts[index],
+        hash: transfers[index].hash
+      }))
+    });
+  }, [run, allConfirmed, recipients, transfers]);
+  const updateTransfer = (index, update) => setTransfers((current) => {
+    const next = recipients.map((_, i) => current[i] ?? { status: "idle" });
+    next[index] = update;
+    return next;
+  });
+  const handleSwitchChain = async (id) => {
+    setError("");
+    try {
+      await switchChainAsync({ chainId: id });
+    } catch (error2) {
+      setError(getErrorMessage6(error2));
+    }
+  };
+  const handleSend = async () => {
+    const current = run ?? (split.bps && chain && currency && total && !isTooSmall ? {
+      chainId: chain.id,
+      currency,
+      total,
+      amounts: splitAmount(total, split.bps)
+    } : void 0);
+    if (!current || !toSend.length) return;
+    const { chainId, currency: sendCurrency } = current;
+    setError("");
+    setIsSending(true);
+    try {
+      if (walletChainId !== chainId) await switchChainAsync({ chainId });
+    } catch (error2) {
+      setError(getErrorMessage6(error2));
+      setIsSending(false);
+      return;
+    }
+    for (const index of toSend) {
+      const to = recipients[index].address;
+      const value = current.amounts[index];
+      updateTransfer(index, { status: "signing" });
+      let hash;
+      try {
+        hash = sendCurrency.address ? await writeContractAsync({
+          chainId,
+          address: sendCurrency.address,
+          abi: transferAbi3,
+          functionName: "transfer",
+          args: [to, value]
+        }) : await sendTransactionAsync({ chainId, to, value });
+      } catch (error2) {
+        const message = getErrorMessage6(error2);
+        updateTransfer(index, { status: "failed", error: message });
+        setError(message);
+        break;
+      }
+      setRun(current);
+      updateTransfer(index, { status: "pending", hash });
+      (0, import_actions3.waitForTransactionReceipt)(config, { hash, chainId }).then(
+        ({ status }) => updateTransfer(
+          index,
+          status === "success" ? { status: "confirmed", hash } : { status: "failed", hash, error: "Transaction reverted." }
+        ),
+        (error2) => updateTransfer(index, {
+          status: "failed",
+          hash,
+          error: getErrorMessage6(error2)
+        })
+      );
+    }
+    setIsSending(false);
+  };
+  const isLocked = isSending || Boolean(run);
+  const pendingCount = recipients.filter(
+    (_, index) => ["signing", "pending"].includes(getStatus(index))
+  ).length;
+  return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(Drawer, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DrawerTrigger, { asChild: true, children: trigger ?? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+      Button,
+      {
+        type: "button",
+        size: "sm",
+        variant: "outline",
+        className: cn("flex items-center gap-2", className),
+        children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { children: "Split Payment" })
+      }
+    ) }),
+    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DrawerContent, { className: "max-h-[90dvh]", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "mx-auto w-full max-w-sm overflow-y-auto", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(DrawerHeader, { className: "space-y-4", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DrawerTitle, { children: title }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DrawerDescription, { asChild: true, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { children: description }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "flex flex-col gap-6 p-4", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h3", { className: "text-lg font-semibold", children: "Select Chain" }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "flex flex-wrap gap-2", children: chains.map(({ id, name }) => {
+          const Logo = chainLogos3[id];
+          const isSelected = id === (run?.chainId ?? chain?.id);
+          return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+            Button,
+            {
+              type: "button",
+              onClick: () => handleSwitchChain(id),
+              disabled: isLocked,
+              size: "sm",
+              "aria-pressed": isSelected,
+              className: cn(
+                "h-8 gap-2 border",
+                isSelected && "border-primary bg-accent shadow-md",
+                isSelected && chainShadows3[id]
+              ),
+              variant: isSelected ? "outline" : "secondary",
+              children: [
+                Logo && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Logo, { className: "h-5 w-5", "aria-hidden": true }),
+                name
+              ]
+            },
+            id
+          );
+        }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+          Select,
+          {
+            value: (run?.currency ?? currency)?.id ?? "",
+            onValueChange: setCurrencyId,
+            disabled: isLocked,
+            children: [
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(SelectTrigger, { className: "w-full", "aria-label": "Currency", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(SelectValue, { placeholder: "Currency" }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(SelectContent, { children: (run ? [run.currency] : currencies).map(
+                ({ id, name, symbol }) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(SelectItem, { value: id, children: [
+                  name,
+                  " (",
+                  symbol,
+                  ")"
+                ] }, id)
+              ) })
+            ]
+          }
+        ),
+        fixedAmount === void 0 && /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "flex flex-col gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("label", { htmlFor: amountId, className: "text-sm font-medium", children: "Total amount" }),
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+            Input,
+            {
+              id: amountId,
+              placeholder: "Enter amount",
+              value: enteredAmount,
+              onChange: (event) => setEnteredAmount(event.target.value),
+              disabled: isLocked,
+              inputMode: "decimal",
+              autoComplete: "off"
+            }
+          )
+        ] }),
+        split.bps && /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "flex flex-col gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("h3", { className: "text-sm font-medium", children: "Breakdown" }),
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("ul", { className: "flex flex-col divide-y rounded-md border", children: recipients.map(({ address, label }, index) => {
+            const transfer = transfers[index];
+            const status = getStatus(index);
+            const value = amounts[index];
+            return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+              "li",
+              {
+                className: "flex flex-col gap-1 p-3 text-sm",
+                "aria-label": `Recipient ${index + 1}`,
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "flex items-center justify-between gap-2", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "truncate font-medium", title: address, children: label ?? shortenAddress(address) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "shrink-0 text-muted-foreground", children: formatBps(split.bps[index]) })
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "flex items-center justify-between gap-2", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { children: shown && value !== void 0 ? `${(0, import_viem10.formatUnits)(value, shown.currency.decimals)} ${shown.currency.symbol}` : "\u2014" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+                      "span",
+                      {
+                        className: cn(
+                          "flex shrink-0 items-center gap-2",
+                          statusClasses[status]
+                        ),
+                        children: [
+                          statusLabels[status],
+                          transfer?.hash && explorerUrl && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+                            "a",
+                            {
+                              href: `${explorerUrl}/tx/${transfer.hash}`,
+                              target: "_blank",
+                              rel: "noopener noreferrer",
+                              className: "text-blue-500 underline",
+                              children: "View"
+                            }
+                          )
+                        ]
+                      }
+                    )
+                  ] }),
+                  transfer?.error && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "break-words text-xs text-red-600", children: transfer.error })
+                ]
+              },
+              index
+            );
+          }) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "text-sm empty:hidden", "aria-live": "polite", children: [
+          hint && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "text-muted-foreground", children: hint }),
+          error && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "break-words text-red-600", children: error }),
+          run && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { children: allConfirmed ? "Every payment is confirmed. Thank you! \u{1F680}" : pendingCount ? "Waiting for confirmations\u2026" : hasFailed ? "Some payments failed. You can retry them." : null })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(DrawerFooter, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+          Button,
+          {
+            type: "button",
+            onClick: handleSend,
+            disabled: Boolean(split.error) || !account || isSending || isDone || !run && (!total || isTooSmall),
+            children: isSending ? "Confirm in your wallet\u2026" : allConfirmed ? "Sent" : run && toSend.length ? `Retry ${toSend.length} remaining payment${toSend.length === 1 ? "" : "s"}` : isDone ? "Waiting for confirmations\u2026" : shown ? `Send ${(0, import_viem10.formatUnits)(shown.total, shown.currency.decimals)} ${shown.currency.symbol}` : "Send"
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DrawerClose, { asChild: true, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button, { type: "button", variant: "outline", children: run ? "Close" : "Cancel" }) })
+      ] })
+    ] }) })
+  ] });
+}
+
+// src/components/TokenAmountInput.tsx
+var React15 = __toESM(require("react"));
+var import_wagmi12 = require("wagmi");
+var import_viem11 = require("viem");
+var import_jsx_runtime20 = require("react/jsx-runtime");
+function TokenAmountInput({
+  value,
+  onValueChange,
+  onCurrencyChange,
+  currencies: offeredCurrencies = defaultCurrencies,
+  chainId: chainIdProp,
+  label = "Amount",
+  disabled,
+  className
+}) {
+  const amountId = React15.useId();
+  const [currencyId, setCurrencyId] = React15.useState("");
+  const { address: account } = (0, import_wagmi12.useAccount)();
+  const currentChainId = (0, import_wagmi12.useChainId)();
+  const configChains = (0, import_wagmi12.useChains)();
+  const chainId = chainIdProp ?? currentChainId;
+  const chain = configChains.find(({ id }) => id === chainId);
+  const currencies = chain ? getChainCurrencies(chain, offeredCurrencies) : [];
+  const currency = currencies.length === 1 ? currencies[0] : currencies.find(({ id }) => id === currencyId);
+  const nativeBalance = (0, import_wagmi12.useBalance)({
+    address: account,
+    chainId,
+    query: { enabled: !!account && !!currency && !currency.address }
+  });
+  const tokenBalance = (0, import_wagmi12.useReadContract)({
+    chainId,
+    address: currency?.address,
+    abi: import_viem11.erc20Abi,
+    functionName: "balanceOf",
+    args: account ? [account] : void 0,
+    query: { enabled: !!account && !!currency?.address }
+  });
+  const balance = currency?.address ? tokenBalance.data : nativeBalance.data?.value;
+  const onCurrencyChangeRef = React15.useRef(onCurrencyChange);
+  onCurrencyChangeRef.current = onCurrencyChange;
+  const selectedId = currency?.id;
+  React15.useEffect(() => {
+    onCurrencyChangeRef.current?.(currency);
+  }, [selectedId]);
+  const parsed = currency && parseAmount(value, currency.decimals);
+  let error = "";
+  if (value && currency && !parsed) {
+    error = `Enter an amount above 0 with at most ${currency.decimals} decimal places.`;
+  } else if (parsed && balance !== void 0 && parsed > balance) {
+    error = "Insufficient balance.";
+  }
+  const errorId = `${amountId}-error`;
+  let hint = "";
+  if (!chain) hint = "Unsupported network.";
+  else if (!currencies.length)
+    hint = `No currencies available on ${chain.name}.`;
+  else if (!account) hint = "Connect your wallet to see your balance.";
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: cn("flex flex-col gap-2", className), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+      Select,
+      {
+        value: currency?.id ?? "",
+        onValueChange: setCurrencyId,
+        disabled,
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(SelectTrigger, { className: "w-full", "aria-label": "Currency", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(SelectValue, { placeholder: "Currency" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(SelectContent, { children: currencies.map(({ id, name, symbol }) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(SelectItem, { value: id, children: [
+            name,
+            " (",
+            symbol,
+            ")"
+          ] }, id)) })
+        ]
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "flex items-center justify-between", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("label", { htmlFor: amountId, className: "text-sm font-medium", children: label }),
+      currency && balance !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "text-sm text-muted-foreground", children: [
+        "Balance: ",
+        (0, import_viem11.formatUnits)(balance, currency.decimals),
+        " ",
+        currency.symbol
+      ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "flex gap-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        Input,
+        {
+          id: amountId,
+          placeholder: "Enter amount",
+          value,
+          onChange: (event) => onValueChange(event.target.value),
+          disabled,
+          inputMode: "decimal",
+          autoComplete: "off",
+          "aria-invalid": !!error,
+          "aria-describedby": error ? errorId : void 0
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        Button,
+        {
+          type: "button",
+          variant: "outline",
+          onClick: () => currency && balance !== void 0 && onValueChange((0, import_viem11.formatUnits)(balance, currency.decimals)),
+          disabled: disabled || !currency || balance === void 0,
+          children: "Max"
+        }
+      )
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "text-sm empty:hidden", "aria-live": "polite", children: [
+      hint && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "text-muted-foreground", children: hint }),
+      error && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { id: errorId, className: "break-words text-red-600", children: error })
+    ] })
+  ] });
+}
+
+// src/components/TokenGate.tsx
+var React16 = __toESM(require("react"));
+var import_wagmi13 = require("wagmi");
+var import_viem12 = require("viem");
+var import_jsx_runtime21 = require("react/jsx-runtime");
+var erc20Abi3 = (0, import_viem12.parseAbi)([
+  "function balanceOf(address owner) view returns (uint256)"
+]);
+var erc721Abi = (0, import_viem12.parseAbi)([
+  "function balanceOf(address owner) view returns (uint256)",
+  "function ownerOf(uint256 tokenId) view returns (address)"
+]);
+var erc1155Abi = (0, import_viem12.parseAbi)([
+  "function balanceOf(address account, uint256 id) view returns (uint256)"
+]);
+function getErrorMessage7(error) {
+  const { shortMessage, message } = error;
+  return shortMessage || message || "Something went wrong. Please try again.";
+}
+function describeRequirement(requirement) {
+  if (requirement.label) return requirement.label;
+  const minBalance = requirement.minBalance ?? 1n;
+  switch (requirement.type) {
+    case "erc20":
+      return requirement.decimals !== void 0 && requirement.symbol ? `${(0, import_viem12.formatUnits)(minBalance, requirement.decimals)} ${requirement.symbol}` : `${minBalance} of token ${requirement.address}`;
+    case "erc721":
+      return requirement.tokenId !== void 0 ? `NFT #${requirement.tokenId} of ${requirement.address}` : `${minBalance} NFT${minBalance === 1n ? "" : "s"} of ${requirement.address}`;
+    case "erc1155":
+      return `${minBalance} of token #${requirement.tokenId} of ${requirement.address}`;
+  }
+}
+function TokenGate({
+  children,
+  requirements: requirementsProp,
+  mode = "all",
+  check,
+  chainId: requiredChainId,
+  fallback = {},
+  onStatusChange,
+  className
+}) {
+  const { address, chainId: walletChainId, isConnected } = (0, import_wagmi13.useAccount)();
+  const configChains = (0, import_wagmi13.useChains)();
+  const { switchChainAsync } = (0, import_wagmi13.useSwitchChain)();
+  const [switchError, setSwitchError] = React16.useState("");
+  const requirements = React16.useMemo(
+    () => requirementsProp === void 0 ? [] : Array.isArray(requirementsProp) ? requirementsProp : [requirementsProp],
+    [requirementsProp]
+  );
+  const isWrongChain = requiredChainId !== void 0 && walletChainId !== requiredChainId;
+  const canRead = Boolean(address) && !isWrongChain;
+  const contracts = requirements.map((requirement) => {
+    const chainId = requirement.chainId ?? requiredChainId ?? walletChainId;
+    const owner = address ?? "0x0000000000000000000000000000000000000000";
+    switch (requirement.type) {
+      case "erc20":
+        return {
+          chainId,
+          address: requirement.address,
+          abi: erc20Abi3,
+          functionName: "balanceOf",
+          args: [owner]
+        };
+      case "erc721":
+        return requirement.tokenId !== void 0 ? {
+          chainId,
+          address: requirement.address,
+          abi: erc721Abi,
+          functionName: "ownerOf",
+          args: [requirement.tokenId]
+        } : {
+          chainId,
+          address: requirement.address,
+          abi: erc721Abi,
+          functionName: "balanceOf",
+          args: [owner]
+        };
+      case "erc1155":
+        return {
+          chainId,
+          address: requirement.address,
+          abi: erc1155Abi,
+          functionName: "balanceOf",
+          args: [owner, requirement.tokenId]
+        };
+    }
+  });
+  const reads = (0, import_wagmi13.useReadContracts)({
+    contracts,
+    query: { enabled: canRead && requirements.length > 0 }
+  });
+  const results = requirements.map((requirement, index) => {
+    const read = reads.data?.[index];
+    let balance;
+    if (read?.status === "success") {
+      balance = requirement.type === "erc721" && requirement.tokenId !== void 0 ? address && (0, import_viem12.isAddressEqual)(read.result, address) ? 1n : 0n : read.result;
+    } else if (read?.status === "failure" && requirement.type === "erc721" && requirement.tokenId !== void 0) {
+      balance = 0n;
+    }
+    const minBalance = requirement.type === "erc721" && requirement.tokenId !== void 0 ? 1n : requirement.minBalance ?? 1n;
+    return {
+      requirement,
+      balance,
+      met: balance !== void 0 && balance >= minBalance
+    };
+  });
+  const readsPending = canRead && requirements.length > 0 && (reads.isPending || !reads.data);
+  const readError = reads.error ?? reads.data?.find(
+    (read, index) => read.status === "failure" && results[index]?.balance === void 0
+  )?.error;
+  const requirementsMet = !requirements.length || (mode === "all" ? results.every(({ met }) => met) : results.some(({ met }) => met));
+  const checkRef = React16.useRef(check);
+  checkRef.current = check;
+  const hasCheck = Boolean(check);
+  const checkKey = hasCheck && canRead && !readsPending && requirementsMet && address ? JSON.stringify([
+    address,
+    walletChainId,
+    results.map(({ balance }) => balance?.toString())
+  ]) : void 0;
+  const [checkResult, setCheckResult] = React16.useState();
+  React16.useEffect(() => {
+    if (!checkKey || !address || !checkRef.current) return;
+    let cancelled = false;
+    const context = { address, chainId: walletChainId, results };
+    Promise.resolve().then(() => checkRef.current(context)).then(
+      (passed) => {
+        if (!cancelled) setCheckResult({ key: checkKey, passed: !!passed });
+      },
+      (error2) => {
+        if (!cancelled)
+          setCheckResult({
+            key: checkKey,
+            passed: false,
+            error: getErrorMessage7(error2)
+          });
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [checkKey]);
+  const currentCheck = checkResult && checkResult.key === checkKey ? checkResult : void 0;
+  let status;
+  if (!isConnected || !address) status = "disconnected";
+  else if (isWrongChain) status = "wrongChain";
+  else if (readsPending || checkKey && !currentCheck) status = "loading";
+  else if (requirementsMet && (!hasCheck || currentCheck?.passed))
+    status = "unlocked";
+  else status = "locked";
+  const onStatusChangeRef = React16.useRef(onStatusChange);
+  onStatusChangeRef.current = onStatusChange;
+  React16.useEffect(() => {
+    onStatusChangeRef.current?.(status);
+  }, [status]);
+  const requiredChain = configChains.find(({ id }) => id === requiredChainId);
+  const requiredChainName = requiredChain?.name ?? `chain ${requiredChainId}`;
+  const switchChain = async () => {
+    if (requiredChainId === void 0) return;
+    setSwitchError("");
+    try {
+      await switchChainAsync({ chainId: requiredChainId });
+    } catch (error2) {
+      setSwitchError(getErrorMessage7(error2));
+    }
+  };
+  const error = status === "locked" ? currentCheck?.error ?? (readError ? getErrorMessage7(readError) : void 0) : status === "wrongChain" ? switchError || void 0 : void 0;
+  if (status === "unlocked") return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_jsx_runtime21.Fragment, { children });
+  const state = {
+    status,
+    address,
+    chainId: walletChainId,
+    requiredChainId,
+    results,
+    error,
+    switchChain,
+    refetch: () => void reads.refetch()
+  };
+  const custom = fallback[status];
+  if (custom !== void 0) {
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_jsx_runtime21.Fragment, { children: typeof custom === "function" ? custom(state) : custom });
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
+    "div",
+    {
+      className: cn(
+        "flex flex-col gap-3 rounded-lg border bg-background p-4 text-sm",
+        className
+      ),
+      role: status === "loading" ? "status" : void 0,
+      "aria-live": "polite",
+      children: [
+        status === "disconnected" && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "text-muted-foreground", children: "Connect your wallet to unlock this content." }),
+        status === "wrongChain" && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "text-muted-foreground", children: [
+            "Switch to ",
+            requiredChainName,
+            " to unlock this content."
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Button, { type: "button", size: "sm", onClick: switchChain, children: [
+            "Switch to ",
+            requiredChainName
+          ] })
+        ] }),
+        status === "loading" && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "text-muted-foreground", children: "Checking access\u2026" }),
+        status === "locked" && /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "font-medium", children: "This content is locked." }),
+          requirements.length > 0 && !requirementsMet ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "flex flex-col gap-1", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "text-muted-foreground", children: requirements.length === 1 ? "To unlock it, hold:" : mode === "all" ? "To unlock it, hold all of:" : "To unlock it, hold any of:" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "list-disc pl-5", children: results.map(({ requirement, met }, index) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
+              "li",
+              {
+                className: cn("break-words", met && "text-muted-foreground"),
+                children: [
+                  describeRequirement(requirement),
+                  met && " \u2713"
+                ]
+              },
+              index
+            )) })
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "text-muted-foreground", children: "Your wallet doesn't meet the requirements to access it." })
+        ] }),
+        error && /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "break-words text-red-600", children: error })
+      ]
+    }
+  );
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
-  TipDrawer
+  AddressBadge,
+  AddressInput,
+  AllowanceTable,
+  ApproveAndCallButton,
+  ChainGuard,
+  CryptoCheckout,
+  GasFeePreview,
+  SiweButton,
+  SplitPaymentDrawer,
+  TipDrawer,
+  TokenAmountInput,
+  TokenGate,
+  TxStatus,
+  formatSiweMessage,
+  getPaymentUri,
+  getSplitBps,
+  getWalletErrorMessage,
+  splitAmount,
+  usdToTokenAmount
 });
