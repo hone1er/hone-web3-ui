@@ -1,32 +1,10 @@
 import * as React from 'react';
 import { Address, Abi, Hash, Hex } from 'viem';
+import { T as TipCurrency, C as ChainCurrency, M as MerkleClaimEntry, S as Subscription, a as SupporterTip, b as Ticket } from './tickets-CfH7lcDl.js';
+export { B as BuiltInToken, c as MerkleClaimShard, d as TipToken } from './tickets-CfH7lcDl.js';
 import * as class_variance_authority_types from 'class-variance-authority/types';
 import { VariantProps } from 'class-variance-authority';
-
-/** An ERC-20 token, with its contract address on each chain it can be sent on. */
-type TipToken = {
-    name: string;
-    symbol: string;
-    decimals: number;
-    /** Contract addresses, keyed by chain id. */
-    addresses: Record<number, Address>;
-};
-type BuiltInToken = 'USDC' | 'USDT' | 'DAI' | 'WETH' | 'POL';
-/**
- * - `'native'`: the chain's own currency, such as ETH on Base or POL on Polygon.
- * - A token symbol: one of the tokens this package knows the addresses of.
- * - A `TipToken`: any other ERC-20.
- */
-type TipCurrency = 'native' | BuiltInToken | TipToken;
-/** A currency as it exists on one specific chain. */
-type ChainCurrency = {
-    id: string;
-    name: string;
-    symbol: string;
-    decimals: number;
-    /** Undefined for the chain's native currency. */
-    address?: Address;
-};
+import { GetWithdrawalStatusReturnType } from 'viem/op-stack';
 
 type TipDrawerProps = {
     /** Address that receives the tips, on every chain that's offered. */
@@ -656,4 +634,377 @@ type TxStatusProps = {
 };
 declare function TxStatus({ hash, chainId, confirmations, explorerUrl: customExplorerUrl, error: externalError, pendingMessage, confirmedMessage, revertedMessage, onConfirmed, onError, className, }: TxStatusProps): React.JSX.Element | null;
 
-export { AddressBadge, type AddressBadgeProps, AddressInput, type AddressInputProps, type AddressInputResolveResult, type AllowanceItem, AllowanceTable, type AllowanceTableProps, ApproveAndCallButton, type ApproveAndCallButtonProps, type ApproveAndCallContractCall, type BuiltInToken, ChainGuard, type ChainGuardFallbackState, type ChainGuardProps, type ChainGuardTarget, CryptoCheckout, type CryptoCheckoutPayment, type CryptoCheckoutProps, type Erc1155Requirement, type Erc20Requirement, type Erc721Requirement, GasFeePreview, type GasFeePreviewProps, SiweButton, type SiweButtonProps, type SiweMessageParams, type SiweVerifyParams, SplitPaymentDrawer, type SplitPaymentDrawerProps, type SplitPaymentResult, type SplitRecipient, type SplitShareUnit, type SplitTransfer, type SplitTransferStatus, type TipCurrency, TipDrawer, type TipDrawerProps, type TipToken, TokenAmountInput, type TokenAmountInputProps, TokenGate, type TokenGateCheckContext, type TokenGateProps, type TokenGateRequirement, type TokenGateResult, type TokenGateState, type TokenGateStatus, TxStatus, type TxStatusProps, formatSiweMessage, getPaymentUri, getSplitBps, getWalletErrorMessage, splitAmount, usdToTokenAmount };
+type DelegateOption = {
+    address: Address;
+    name: string;
+    description?: React.ReactNode;
+};
+type DelegateVotesProps = {
+    /** Address of the governance token (`ERC20Votes` or compatible). */
+    token: Address;
+    /** Chain of the token. Defaults to the app's current chain. */
+    chainId?: number;
+    /** Delegates to suggest. */
+    delegates?: readonly DelegateOption[];
+    title?: React.ReactNode;
+    /** Called once the delegation is confirmed. */
+    onDelegated?: (result: {
+        delegate: Address;
+        hash: Hash;
+    }) => void;
+    className?: string;
+};
+declare function DelegateVotes({ token, chainId: chainIdProp, delegates, title, onDelegated, className, }: DelegateVotesProps): React.JSX.Element;
+
+type MerkleClaimProps = {
+    /** Address of the MerkleDistributor contract. */
+    distributor: Address;
+    /**
+     * Where the claims are: the URL of the folder with the files made by
+     * `buildMerkleClaims`, or a function that looks up one wallet's claim.
+     */
+    claims: string | ((account: Address) => Promise<MerkleClaimEntry | null> | MerkleClaimEntry | null);
+    /** Length of the file names, if `buildMerkleClaims` was given another one. */
+    shardLength?: number;
+    /** Chain of the contract. Defaults to the app's current chain. */
+    chainId?: number;
+    title?: React.ReactNode;
+    description?: React.ReactNode;
+    /** Called once the claim is confirmed. */
+    onClaimed?: (claim: {
+        hash: Hash;
+        amount: bigint;
+    }) => void;
+    className?: string;
+};
+declare function MerkleClaim({ distributor, claims, shardLength, chainId: chainIdProp, title, description, onClaimed, className, }: MerkleClaimProps): React.JSX.Element;
+
+/** The numbers the contract uses for each kind of vote. */
+declare const supportValues: {
+    readonly for: 1;
+    readonly against: 0;
+    readonly abstain: 2;
+};
+type ProposalVote = keyof typeof supportValues;
+type ProposalCardProps = {
+    /** Address of the OpenZeppelin Governor contract. */
+    governor: Address;
+    proposalId: bigint;
+    /** Chain of the governor. Defaults to the app's current chain. */
+    chainId?: number;
+    /** The contract doesn't store these, so pass them along from your own data. */
+    title: React.ReactNode;
+    description?: React.ReactNode;
+    /** Called once the vote is confirmed. */
+    onVoted?: (result: {
+        vote: ProposalVote;
+        hash: Hash;
+    }) => void;
+    className?: string;
+};
+declare function ProposalCard({ governor, proposalId, chainId: chainIdProp, title, description, onVoted, className, }: ProposalCardProps): React.JSX.Element;
+
+/** Addresses saved with `rememberRecipient` in this browser, newest first. */
+declare function getRememberedRecipients(): Address[];
+/**
+ * Remembers an address the user has paid, so `RecipientCheck` can spot
+ * lookalikes of it later. Call it once a payment is confirmed.
+ */
+declare function rememberRecipient(address: Address): void;
+/**
+ * Finds a known address that `address` could be mistaken for. Wallets and
+ * explorers show only the first and last few characters, so scammers generate
+ * addresses that match those.
+ */
+declare function findLookalike(address: Address, known: readonly Address[]): Address | undefined;
+type RecipientIssueCode = 'invalid' | 'burn-address' | 'token-contract' | 'lookalike' | 'contract-on-other-chain' | 'own-address' | 'unused' | 'contract' | 'unchecked';
+type RecipientIssue = {
+    code: RecipientIssueCode;
+    level: 'danger' | 'warning' | 'info';
+    message: string;
+};
+type RecipientCheckResult = {
+    /** The most serious level found, or `'ok'`. */
+    level: RecipientIssue['level'] | 'ok';
+    issues: RecipientIssue[];
+    /** Whether the user has paid this exact address before. */
+    isKnown: boolean;
+};
+type RecipientCheckProps = {
+    /** The address to check. Nothing is shown without one. */
+    address?: Address | null;
+    /** Token being sent, to catch sending it to its own contract. */
+    token?: Address;
+    /** Chain the payment is made on. Defaults to the app's current chain. */
+    chainId?: number;
+    /**
+     * Addresses the user trusts or has paid before, on top of the ones saved with
+     * `rememberRecipient`.
+     */
+    knownAddresses?: readonly Address[];
+    /** Called with every new result, and with `undefined` while checking. */
+    onResult?: (result: RecipientCheckResult | undefined) => void;
+    className?: string;
+};
+declare function RecipientCheck({ address, token, chainId: chainIdProp, knownAddresses, onResult, className, }: RecipientCheckProps): React.JSX.Element | null;
+
+type SignedContentStatus = 'verifying' | 'verified'
+/** The content was changed, or someone else signed it. */
+ | 'invalid'
+/** The network couldn't be reached, which only contract wallets need. */
+ | 'error';
+type SignedContentProps = {
+    /** The text that was signed. */
+    content: string;
+    /** The title that was signed, if any. */
+    title?: string;
+    /** The date that was signed: an ISO 8601 string, or a `Date`. */
+    signedAt: string | Date;
+    /** Address of the author you expect. Don't take it from the same place as the content if that place could be tampered with. */
+    author: Address;
+    signature: Hex;
+    /** Chain of the author's wallet, if it's a contract. Defaults to the app's current chain. */
+    chainId?: number;
+    onStatusChange?: (status: SignedContentStatus) => void;
+    /** Renders the content, for example as Markdown. Defaults to plain text. */
+    children?: (content: string) => React.ReactNode;
+    className?: string;
+};
+declare function SignedContent({ content, title, signedAt, author, signature, chainId: chainIdProp, onStatusChange, children, className, }: SignedContentProps): React.JSX.Element;
+type SignedContentResult = {
+    author: Address;
+    signature: Hex;
+    /** ISO 8601. Save it with the signature: both are needed to check the content. */
+    signedAt: string;
+};
+type SignContentButtonProps = {
+    content: string;
+    title?: string;
+    /** Called with everything `SignedContent` needs. Save it with the content. */
+    onSigned: (result: SignedContentResult) => Promise<void> | void;
+    children?: React.ReactNode;
+    variant?: ButtonProps['variant'];
+    size?: ButtonProps['size'];
+    disabled?: boolean;
+    className?: string;
+};
+declare function SignContentButton({ content, title, onSigned, children, variant, size, disabled, className, }: SignContentButtonProps): React.JSX.Element;
+
+declare const intervals: {
+    readonly day: {
+        readonly seconds: 86400;
+        readonly label: "per day";
+    };
+    readonly week: {
+        readonly seconds: number;
+        readonly label: "per week";
+    };
+    readonly month: {
+        readonly seconds: number;
+        readonly label: "every 30 days";
+    };
+};
+type SubscribeButtonProps = {
+    /** Address of the ERC-20 token to pay with. */
+    token: Address;
+    /** Price per period, in base units. This is also the most that can be collected. */
+    amount: bigint;
+    /** A month is 30 days. Defaults to `'month'`. */
+    interval?: keyof typeof intervals;
+    /** The account your server collects with. */
+    collector: Address;
+    /** Who gets paid. Only enforced by wallets that support it. */
+    recipient: Address;
+    /** Chain of the token. Defaults to the app's current chain. */
+    chainId?: number;
+    /** When the permission ends, in unix seconds. Defaults to a year from now. */
+    expiresAt?: number;
+    /** What the subscription is for, shown by the wallet. */
+    description: string;
+    /**
+     * The user's subscription from your server, or `null` if they have none.
+     * Leave it out to only remember it until the page is closed.
+     */
+    subscription?: Subscription | null;
+    /** Save the subscription on your server here: collecting is impossible without it. */
+    onSubscribe: (subscription: Subscription) => Promise<void> | void;
+    /** Called once the cancellation is confirmed. */
+    onCancel?: (result: {
+        subscription: Subscription;
+        hash: Hash;
+    }) => void;
+    className?: string;
+};
+declare function SubscribeButton({ token, amount, interval, collector, recipient, chainId: chainIdProp, expiresAt, description, subscription: subscriptionProp, onSubscribe, onCancel, className, }: SubscribeButtonProps): React.JSX.Element;
+
+type SupporterWallProps = {
+    /** The tips to show, if you already have them. */
+    tips?: readonly SupporterTip[];
+    /** Loads the tips, for example from your API or an indexer. */
+    loadTips?: () => Promise<readonly SupporterTip[]>;
+    /** Milliseconds between loads, or `false` to load once. Defaults to a minute. */
+    refreshInterval?: number | false;
+    /**
+     * USD price of one whole token, keyed by symbol (e.g. `{ ETH: 3000, USDC: 1 }`).
+     * Needed to rank top supporters; currencies without a price don't count.
+     */
+    tokenPrices?: Record<string, number>;
+    /** Most entries to show in each list. Defaults to 10. */
+    limit?: number;
+    title?: React.ReactNode;
+    /** Shown when there are no tips yet. */
+    emptyMessage?: React.ReactNode;
+    className?: string;
+};
+declare function SupporterWall({ tips: tipsProp, loadTips, refreshInterval, tokenPrices, limit, title, emptyMessage, className, }: SupporterWallProps): React.JSX.Element;
+
+type TicketPassProps = {
+    /** Name of the event. Has to be the same on the scanner. */
+    event: string;
+    /** Address of the ERC-721 ticket contract. */
+    contract: Address;
+    tokenId: bigint;
+    /** Chain of the tickets. Defaults to the app's current chain. */
+    chainId?: number;
+    /** When the ticket stops working on this device, in unix seconds. Defaults to 12 hours after it's opened. */
+    expiresAt?: number;
+    /** Seconds between new codes. Keep it well below the scanner's tolerance. Defaults to 15. */
+    rotateSeconds?: number;
+    /** Shown under the event name, such as the date, place or seat. */
+    description?: React.ReactNode;
+    className?: string;
+};
+declare function TicketPass(props: TicketPassProps): React.JSX.Element;
+
+type TicketScannerProps = {
+    /** Name of the event. Has to be the same as on the pass. */
+    event: string;
+    /** Address of the ERC-721 ticket contract. */
+    contract: Address;
+    /** Chain of the tickets. Defaults to the app's current chain. */
+    chainId?: number;
+    /**
+     * Records that a ticket was used, and resolves to `false` if it already was.
+     * By default this browser remembers it, which only works with one scanner.
+     * With several, call your server, and make sure it checks and records in a
+     * single step (such as an insert with a unique `ticket.key`).
+     */
+    checkIn?: (ticket: Ticket) => Promise<boolean> | boolean;
+    /** How old a code may be, in seconds. Defaults to 45. */
+    toleranceSeconds?: number;
+    onAdmitted?: (ticket: Ticket) => void;
+    className?: string;
+};
+declare function TicketScanner({ event, contract, chainId: chainIdProp, checkIn, toleranceSeconds, onAdmitted, className, }: TicketScannerProps): React.JSX.Element;
+
+type TxPreviewCall = {
+    to: Address;
+    data?: Hex;
+    value?: bigint;
+};
+type TxPreviewChange = {
+    type: 'native' | 'erc20' | 'nft';
+    /** Contract of the token. Undefined for the native currency. */
+    token?: Address;
+    symbol: string;
+    decimals: number;
+    /** In base units. Negative when it leaves the wallet. */
+    amount: bigint;
+    /** NFTs only, when the token id is known. */
+    tokenId?: bigint;
+};
+type TxPreviewApproval = {
+    /** `'nft'` is a single NFT, `'collection'` all NFTs of a contract. */
+    type: 'erc20' | 'nft' | 'collection';
+    token: Address;
+    symbol: string;
+    spender: Address;
+    /** ERC-20 only, in base units. */
+    amount?: bigint;
+    decimals?: number;
+    tokenId?: bigint;
+    isUnlimited: boolean;
+    /** Whether it takes away an existing approval instead of granting one. */
+    isRevoked: boolean;
+};
+type TxPreviewResult = {
+    willSucceed: boolean;
+    /** Why it would fail, if it would. */
+    error?: string;
+    changes: TxPreviewChange[];
+    approvals: TxPreviewApproval[];
+};
+type TxPreviewProps = {
+    /** Contract or account the transaction is sent to. */
+    to?: Address;
+    /** Encoded calldata for contract calls. */
+    data?: Hex;
+    /** Native currency value in wei. */
+    value?: bigint;
+    /** Several calls that run in order, instead of `to`, `data` and `value`. */
+    calls?: readonly TxPreviewCall[];
+    /** Chain to simulate on. Defaults to the app's current chain. */
+    chainId?: number;
+    /** Sender to simulate as. Defaults to the connected account. */
+    account?: Address;
+    /** ABI of the called contract. Only used to name its custom errors. */
+    abi?: Abi;
+    enabled?: boolean;
+    /** Milliseconds between simulations, or `false` to run once. Defaults to 30 seconds. */
+    refreshInterval?: number | false;
+    /**
+     * Called with every new result, and with `undefined` while there is none, for
+     * example to disable a button when `willSucceed` is false.
+     */
+    onResult?: (result: TxPreviewResult | undefined) => void;
+    label?: React.ReactNode;
+    className?: string;
+};
+declare function TxPreview({ to, data, value, calls: callsProp, chainId: chainIdProp, account: accountProp, abi, enabled, refreshInterval, onResult, label, className, }: TxPreviewProps): React.JSX.Element | null;
+
+type VaultCardProps = {
+    /** Address of the ERC-4626 vault. */
+    vault: Address;
+    /** Chain the vault is on. Defaults to the app's current chain. */
+    chainId?: number;
+    /** Heading. Defaults to the vault's name. */
+    title?: React.ReactNode;
+    description?: React.ReactNode;
+    /** Called once a deposit or withdrawal is confirmed. */
+    onSuccess?: (result: {
+        type: 'deposit' | 'withdraw';
+        hash: Hash;
+    }) => void;
+    className?: string;
+};
+declare function VaultCard({ vault, chainId: chainIdProp, title, description, onSuccess, className, }: VaultCardProps): React.JSX.Element;
+
+type VestingScheduleProps = {
+    /** Address of the OpenZeppelin `VestingWallet` contract. */
+    vestingWallet: Address;
+    /** The ERC-20 token that's vesting. Leave it out for the native currency. */
+    token?: Address;
+    /** Chain of the contract. Defaults to the app's current chain. */
+    chainId?: number;
+    title?: React.ReactNode;
+    /** Called once a release is confirmed. */
+    onReleased?: (hash: Hash) => void;
+    className?: string;
+};
+declare function VestingSchedule({ vestingWallet, token, chainId: chainIdProp, title, onReleased, className, }: VestingScheduleProps): React.JSX.Element;
+
+type WithdrawalStatus = GetWithdrawalStatusReturnType;
+type WithdrawalTrackerProps = {
+    /** Hash of the withdrawal on the L2. The only thing to save: the rest is read from the chains. */
+    hash: Hash;
+    /** The OP Stack chain that was withdrawn from, such as OP Mainnet or Base. */
+    l2ChainId: number;
+    /** The chain that's withdrawn to. Defaults to the chain the L2 settles on. */
+    l1ChainId?: number;
+    title?: React.ReactNode;
+    onStatusChange?: (status: WithdrawalStatus) => void;
+    className?: string;
+};
+declare function WithdrawalTracker({ hash, l2ChainId, l1ChainId: l1ChainIdProp, title, onStatusChange, className, }: WithdrawalTrackerProps): React.JSX.Element;
+
+export { AddressBadge, type AddressBadgeProps, AddressInput, type AddressInputProps, type AddressInputResolveResult, type AllowanceItem, AllowanceTable, type AllowanceTableProps, ApproveAndCallButton, type ApproveAndCallButtonProps, type ApproveAndCallContractCall, ChainGuard, type ChainGuardFallbackState, type ChainGuardProps, type ChainGuardTarget, CryptoCheckout, type CryptoCheckoutPayment, type CryptoCheckoutProps, type DelegateOption, DelegateVotes, type DelegateVotesProps, type Erc1155Requirement, type Erc20Requirement, type Erc721Requirement, GasFeePreview, type GasFeePreviewProps, MerkleClaim, MerkleClaimEntry, type MerkleClaimProps, ProposalCard, type ProposalCardProps, type ProposalVote, RecipientCheck, type RecipientCheckProps, type RecipientCheckResult, type RecipientIssue, type RecipientIssueCode, SignContentButton, type SignContentButtonProps, SignedContent, type SignedContentProps, type SignedContentResult, type SignedContentStatus, SiweButton, type SiweButtonProps, type SiweMessageParams, type SiweVerifyParams, SplitPaymentDrawer, type SplitPaymentDrawerProps, type SplitPaymentResult, type SplitRecipient, type SplitShareUnit, type SplitTransfer, type SplitTransferStatus, SubscribeButton, type SubscribeButtonProps, Subscription, SupporterTip, SupporterWall, type SupporterWallProps, Ticket, TicketPass, type TicketPassProps, TicketScanner, type TicketScannerProps, TipCurrency, TipDrawer, type TipDrawerProps, TokenAmountInput, type TokenAmountInputProps, TokenGate, type TokenGateCheckContext, type TokenGateProps, type TokenGateRequirement, type TokenGateResult, type TokenGateState, type TokenGateStatus, TxPreview, type TxPreviewApproval, type TxPreviewCall, type TxPreviewChange, type TxPreviewProps, type TxPreviewResult, TxStatus, type TxStatusProps, VaultCard, type VaultCardProps, VestingSchedule, type VestingScheduleProps, type WithdrawalStatus, WithdrawalTracker, type WithdrawalTrackerProps, findLookalike, formatSiweMessage, getPaymentUri, getRememberedRecipients, getSplitBps, getWalletErrorMessage, rememberRecipient, splitAmount, usdToTokenAmount };
