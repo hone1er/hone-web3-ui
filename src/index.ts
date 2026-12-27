@@ -1,7 +1,7 @@
 'use client';
 
 export { TipDrawer, type TipDrawerProps } from './components/Tip';
-export type { BuiltInToken, TipCurrency, TipToken } from './currencies';
+export type { BuiltInToken, ChainCurrency, TipCurrency, TipToken } from './currencies';
 
 export { AddressBadge, type AddressBadgeProps } from './components/AddressBadge';
 export {

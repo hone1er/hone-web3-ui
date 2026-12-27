@@ -1,7 +1,7 @@
 {
-  "name": "hone-tip-drawer",
-  "version": "0.2.0",
-  "description": "A component built with wagmi & shadCN that allows you to accept direct tips on your website",
+  "name": "hone-web3-ui",
+  "version": "0.1.0",
+  "description": "Drop-in Ethereum React components built with wagmi, viem & shadcn/ui: tipping, payments, token gating, identity, governance, vaults, and more",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -48,10 +48,16 @@
     "url": "git+https://github.com/hone1er/hone-tip-drawer.git"
   },
   "keywords": [
-    "tip",
+    "ethereum",
     "web3",
-    "drawer",
-    "component"
+    "wagmi",
+    "viem",
+    "react",
+    "shadcn",
+    "components",
+    "tip",
+    "erc20",
+    "siwe"
   ],
   "author": "hone1er",
   "license": "MIT",

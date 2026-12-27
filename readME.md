@@ -1,16 +1,13 @@
-# hone-tip-drawer
+# hone-web3-ui
 
-A customizable tipping component for any React app, built with [wagmi](https://wagmi.sh) and [shadcn/ui](https://ui.shadcn.com). Give it an address and visitors can tip you straight from their wallet.
+Drop-in Ethereum React components built with [wagmi](https://wagmi.sh), [viem](https://viem.sh), and [shadcn/ui](https://ui.shadcn.com)—covering tipping, payments, token gating, ENS/SIWE identity, approvals, transaction previews, vaults, airdrops, governance, and recurring subscriptions.
 
-- Your own title, description and button
-- Any chain in your wagmi config
-- Native currencies, built-in stablecoins, or any other ERC-20
-- Asks the wallet to switch chains when needed and links to the transaction on the chain's block explorer
+*(Expanded from `hone-tip-drawer` into a full component kit; `TipDrawer` and its props remain fully compatible.)*
 
 ## Installation
 
 ```bash
-npm install hone-tip-drawer wagmi viem @tanstack/react-query
+npm install hone-web3-ui wagmi viem @tanstack/react-query
 ```
 
 Requires React 18 or later, viem 2 and wagmi 2.10.2 or later (including wagmi 3).
@@ -23,7 +20,7 @@ Requires React 18 or later, viem 2 and wagmi 2.10.2 or later (including wagmi 3)
 
 ```jsx
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { TipDrawer } from 'hone-tip-drawer';
+import { TipDrawer } from 'hone-web3-ui';
 import { createConfig, http, WagmiProvider } from 'wagmi';
 import { base, mainnet } from 'wagmi/chains';
 
@@ -56,13 +53,13 @@ The component is styled with Tailwind classes and the shadcn/ui theme.
 **If your app already uses shadcn/ui**, Tailwind only has to scan the package. With Tailwind 4, add this to your CSS file (paths are relative to that file):
 
 ```css
-@source '../node_modules/hone-tip-drawer/dist';
+@source '../node_modules/hone-web3-ui/dist';
 ```
 
 With Tailwind 3, add this to `content` in `tailwind.config.js`:
 
 ```js
-'./node_modules/hone-tip-drawer/dist/*.{js,mjs}',
+'./node_modules/hone-web3-ui/dist/*.{js,mjs}',
 ```
 
 **If it doesn't**, load the theme from this package as well:
@@ -70,18 +67,18 @@ With Tailwind 3, add this to `content` in `tailwind.config.js`:
 1. With Tailwind 4, add this to your CSS file:
 
    ```css
-   @config '../node_modules/hone-tip-drawer/tailwind.config.js';
-   @source '../node_modules/hone-tip-drawer/dist';
+   @config '../node_modules/hone-web3-ui/tailwind.config.js';
+   @source '../node_modules/hone-web3-ui/dist';
    ```
 
    With Tailwind 3, use the package's config as a preset in `tailwind.config.js`:
 
    ```js
    module.exports = {
-     presets: [require('hone-tip-drawer/tailwind.config.js')],
+     presets: [require('hone-web3-ui/tailwind.config.js')],
      content: [
        './src/**/*.{js,jsx,ts,tsx}',
-       './node_modules/hone-tip-drawer/dist/*.{js,mjs}',
+       './node_modules/hone-web3-ui/dist/*.{js,mjs}',
      ],
    };
    ```
@@ -93,7 +90,7 @@ With Tailwind 3, add this to `content` in `tailwind.config.js`:
 The receiving address is the only required prop. Everything else can be customized:
 
 ```jsx
-import { TipDrawer } from 'hone-tip-drawer';
+import { TipDrawer } from 'hone-web3-ui';
 import { arbitrum, base } from 'wagmi/chains';
 
 export function TipJar() {
@@ -201,7 +198,7 @@ Some of them need more than a wallet:
 ### Payments
 
 ```jsx
-import { CryptoCheckout, SplitPaymentDrawer, TokenGate } from 'hone-tip-drawer';
+import { CryptoCheckout, SplitPaymentDrawer, TokenGate } from 'hone-web3-ui';
 
 <CryptoCheckout recipient='0xShop' amount='25' denomination='usd' tokenPrices={{ ETH: 3000 }} onSuccess={(p) => console.log(p)} />
 
@@ -220,7 +217,7 @@ import { CryptoCheckout, SplitPaymentDrawer, TokenGate } from 'hone-tip-drawer';
 ### Identity
 
 ```jsx
-import { AddressBadge, AddressInput, SiweButton } from 'hone-tip-drawer';
+import { AddressBadge, AddressInput, SiweButton } from 'hone-web3-ui';
 
 <AddressBadge address='0xYourAddress' showEns copyable />
 <AddressInput onChange={(address) => setRecipient(address)} />
@@ -230,7 +227,7 @@ import { AddressBadge, AddressInput, SiweButton } from 'hone-tip-drawer';
 ### Tokens
 
 ```jsx
-import { AllowanceTable, ApproveAndCallButton, TokenAmountInput } from 'hone-tip-drawer';
+import { AllowanceTable, ApproveAndCallButton, TokenAmountInput } from 'hone-web3-ui';
 
 <TokenAmountInput value={amount} onValueChange={setAmount} />
 <ApproveAndCallButton token='0xToken' spender='0xSpender' amount={1000000n} onExecute={deposit}>
@@ -242,7 +239,7 @@ import { AllowanceTable, ApproveAndCallButton, TokenAmountInput } from 'hone-tip
 ### Transactions
 
 ```jsx
-import { ChainGuard, GasFeePreview, TxStatus } from 'hone-tip-drawer';
+import { ChainGuard, GasFeePreview, TxStatus } from 'hone-web3-ui';
 
 <ChainGuard chainId={8453}>
   <GasFeePreview to='0xContract' data={calldata} />
@@ -253,7 +250,7 @@ import { ChainGuard, GasFeePreview, TxStatus } from 'hone-tip-drawer';
 `TxPreview` takes the same `to`, `data` and `value` as `GasFeePreview`, or several `calls`. Use `onResult` to disable your button when the transaction would fail:
 
 ```jsx
-import { RecipientCheck, TxPreview, WithdrawalTracker, rememberRecipient } from 'hone-tip-drawer';
+import { RecipientCheck, TxPreview, WithdrawalTracker, rememberRecipient } from 'hone-web3-ui';
 
 <TxPreview to='0xContract' data={calldata} onResult={(result) => setCanSend(!!result?.willSucceed)} />
 ```
@@ -277,7 +274,7 @@ Many free RPCs don't give proofs for blocks that are more than a few minutes or 
 ### Earning
 
 ```jsx
-import { MerkleClaim, VaultCard, VestingSchedule } from 'hone-tip-drawer';
+import { MerkleClaim, VaultCard, VestingSchedule } from 'hone-web3-ui';
 
 <VaultCard vault='0xVault' description='Earns interest on your USDC.' />
 <VestingSchedule vestingWallet='0xVestingWallet' token='0xToken' />
@@ -288,7 +285,7 @@ For `MerkleClaim`, make the files once with a script. They're split up so that v
 
 ```js
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { buildMerkleClaims } from 'hone-tip-drawer/server';
+import { buildMerkleClaims } from 'hone-web3-ui/server';
 
 const { merkleRoot, total, shards } = buildMerkleClaims([
   { address: '0xAlice', amount: 1000000n },
@@ -306,7 +303,7 @@ The format is the one of Uniswap's [merkle-distributor](https://github.com/Unisw
 ### Community
 
 ```jsx
-import { DelegateVotes, ProposalCard, SupporterWall } from 'hone-tip-drawer';
+import { DelegateVotes, ProposalCard, SupporterWall } from 'hone-web3-ui';
 
 <SupporterWall
   loadTips={() => fetch('/api/tips').then((response) => response.json())}
@@ -319,7 +316,7 @@ import { DelegateVotes, ProposalCard, SupporterWall } from 'hone-tip-drawer';
 `fetchTips` reads tips from a chain's events, for example in a Next.js route. Each call searches every block since `fromBlock`, so on a busy site save the results and only ask for new blocks:
 
 ```js
-import { fetchTips } from 'hone-tip-drawer/server';
+import { fetchTips } from 'hone-web3-ui/server';
 import { createPublicClient, http } from 'viem';
 import { base } from 'viem/chains';
 
@@ -341,7 +338,7 @@ It finds ERC-20 tips on every chain. Tips in ETH only show up on chains with [EI
 ### Signatures
 
 ```jsx
-import { SignContentButton, SignedContent, TicketPass, TicketScanner } from 'hone-tip-drawer';
+import { SignContentButton, SignedContent, TicketPass, TicketScanner } from 'hone-web3-ui';
 
 <SignContentButton title={title} content={content} onSigned={(signed) => save({ title, content, ...signed })} />
 
@@ -371,7 +368,7 @@ The holder signs once to open the ticket, after which the code changes every 15 
 ### Subscriptions
 
 ```jsx
-import { SubscribeButton } from 'hone-tip-drawer';
+import { SubscribeButton } from 'hone-web3-ui';
 
 <SubscribeButton
   token='0xUsdc'
@@ -407,7 +404,7 @@ await client.sendTransactionWithDelegation({
 
 ### Server helpers
 
-`hone-tip-drawer/server` has the functions that don't need React: `buildMerkleClaims`, `verifyMerkleClaim`, `fetchTips`, `rankSupporters`, `verifyTicket`, `isSignedBy` and `formatSignedContentMessage`. Import them from there in servers and scripts.
+`hone-web3-ui/server` has the functions that don't need React: `buildMerkleClaims`, `verifyMerkleClaim`, `fetchTips`, `rankSupporters`, `verifyTicket`, `isSignedBy` and `formatSignedContentMessage`. Import them from there in servers and scripts.
 
 Check the exported `*Props` types for every option.
 
